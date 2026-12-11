@@ -24,3 +24,7 @@ alter table public.barras
 --    Lo comprado NO necesita columna nueva: las compras son movimientos de la tabla xp (motivo 'tienda').
 alter table public.barras
   add column if not exists adorno text;
+
+-- 5. Tienda: la forma de cada barra (ej: "corazon"). Vacío si es el vasito de siempre.
+alter table public.barras
+  add column if not exists forma text;

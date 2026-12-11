@@ -449,7 +449,7 @@ function conectarArrastre(id) {
     let porcentaje = ((caja.bottom - y) / caja.height) * 100;
     if (porcentaje < 0) porcentaje = 0;
     if (porcentaje > 100) porcentaje = 100;
-    return porcentaje;
+    return nivelDesdeAlturaVisible(id, porcentaje); // En las barras con forma, se ajusta (tienda.js)
   }
 
   // Empieza el arrastre: anoto el nivel viejo (para Deshacer) y aviso que ya agarró
@@ -822,7 +822,7 @@ function actualizarBarra(id) {
   const relleno = document.getElementById("relleno-" + id);
   const porcentaje = calcularPorcentaje(id);
 
-  relleno.style.height = porcentaje + "%";
+  relleno.style.height = alturaVisible(id, porcentaje) + "%"; // En las barras con forma, se ajusta (tienda.js)
 
   if (porcentaje > 50) {
     relleno.style.background = "var(--acento)";  // El color del tema (verde en el de siempre)
@@ -891,7 +891,7 @@ function crearBarra(actividad) {
         <button id="deshacer-${actividad.id}">Deshacer</button>
         <button id="ajustes-${actividad.id}">${icono("ajustes")} Ajustes</button>
         <button id="mover-${actividad.id}">${icono("mover")} Mover a…</button>
-        <button id="adornar-boton-${actividad.id}">${icono("tienda")} Adornar</button>
+        <button id="adornar-boton-${actividad.id}">${icono("personalizar")} Personalizar</button>
       </div>
       <div class="ajustes" id="destinos-${actividad.id}" hidden></div>
       <div class="ajustes" id="adornar-${actividad.id}" hidden></div>
@@ -958,7 +958,7 @@ function crearBarra(actividad) {
   // Conecta el botón que muestra los adornos que tengo (tienda.js)
   document.getElementById("adornar-boton-" + actividad.id).onclick = function () {
     document.getElementById("opciones-" + actividad.id).hidden = true; // Cierra el menú
-    mostrarAdornar(actividad.id);
+    mostrarPersonalizar(actividad.id);
   };
 
   // Conecta el botón ⋮ de la esquina
@@ -1013,7 +1013,7 @@ function crearBarra(actividad) {
   conectarArrastre(actividad.id);
   conectarMover(actividad.id);
   aplicarTipo(actividad.id);
-  pintarAdorno(actividad.id); // Su adorno de la tienda, si tiene (tienda.js)
+  pintarPersonalizacion(actividad.id); // Su forma y su adorno de la tienda, si tiene (tienda.js)
 
   // Si no es del grupo que estoy viendo, la escondo
   document.getElementById("necesidad-" + actividad.id).hidden = actividad.grupo !== grupoActual;

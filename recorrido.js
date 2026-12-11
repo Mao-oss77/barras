@@ -54,57 +54,52 @@ const PASOS_RECORRIDO = [
   {
     buscar: () => null,
     titulo: "¡Hola! Vamos a practicar",
-    texto: "Te enseño a usar la app haciendo cada cosa tú mismo. Tranquilo: es práctica. " +
-           "Al terminar, tus barras quedan como estaban y el XP de la práctica no cuenta.",
+    texto: "Lo haces tú mismo. Es práctica: al terminar, todo queda como estaba.",
     boton: "Empezar",
   },
   {
     buscar: () => tarjeta(practica.clic) && tarjeta(practica.clic).querySelector(".barra"),
     titulo: "Como la aguja de la gasolina",
-    texto: "Cada barra es algo que te hace feliz. Se vacía sola con el tiempo: no es un regaño, " +
-           "solo te recuerda volver a eso. Amarilla o roja: ya casi te toca otra vez.",
+    texto: "Cada barra es algo que te hace bien. Se vacía sola para recordarte volver a eso.",
     boton: "Siguiente",
   },
   {
     buscar: () => tarjeta(practica.clic),
     titulo: "Llénala con un toque",
-    texto: () => "¿Ya lo hiciste? Toca el botón «" + practica.clic.boton + "» y mira cómo sube la barra.",
+    texto: () => "Toca «" + practica.clic.boton + "».",
     alEmpezar: paso => { paso.antes = largoHistorial(practica.clic); },
     hacer: paso => largoHistorial(practica.clic) > paso.antes,
-    bien: "La barra se llenó y ganaste XP (arriba a la izquierda). Cada vez que lo hagas, tocas ese botón.",
+    bien: "¡Se llenó! Y ganaste XP (arriba a la izquierda).",
   },
   {
     buscar: () => tarjeta(practica.arrastre),
     titulo: "Llénala a tu medida",
-    texto: () => "Pon el dedo sobre la barra de " + practica.arrastre.nombre + " (o a su lado), " +
-                 "déjalo quieto un momento y, sin soltar, súbelo hasta donde quieras. " +
-                 "En el computador: haz clic y sube el mouse sin soltar.",
+    texto: () => "Mantén el dedo sobre la barra de " + practica.arrastre.nombre + " y súbelo hasta donde quieras.",
     alEmpezar: paso => { paso.antes = largoHistorial(practica.arrastre); },
     hacer: paso => largoHistorial(practica.arrastre) > paso.antes,
-    bien: "Así la llenas solo hasta donde hiciste: si fue poquito, la subes poquito. " +
-          "Las de Desarrollo se llenan igual y además cuentan en cuántos días las llenaste.",
+    bien: "Así la llenas solo lo que hiciste.",
     espera: 3000,
   },
   {
     buscar: () => tarjeta(practica.conteo),
     titulo: "Metas por conteo",
-    texto: () => practica.conteo.nombre + " se cuenta de a uno. Toca «" + practica.conteo.boton + "».",
+    texto: () => "Esta se cuenta de a uno. Toca «" + practica.conteo.boton + "».",
     alEmpezar: paso => { paso.antes = leerConteo(practica.conteo.id); },
     hacer: paso => leerConteo(practica.conteo.id) > paso.antes,
-    bien: "Sumaste uno. Esta barra no se vacía con el tiempo: vuelve a cero sola cada día.",
+    bien: "¡Uno más! Vuelve a cero cada día.",
   },
   {
     buscar: () => tarjeta(practica.conteo),
     titulo: "¿Te equivocaste?",
-    texto: "No pasa nada, se puede deshacer. Toca los tres puntitos ⋮ de la esquina de esta tarjeta.",
+    texto: "Se puede deshacer. Toca los tres puntitos ⋮ de la tarjeta.",
     hacer: () => !document.getElementById("opciones-" + practica.conteo.id).hidden,
-    bien: "Ahí están las opciones de la barra.",
+    bien: "Aquí están sus opciones.",
     espera: 1200,
   },
   {
     buscar: () => tarjeta(practica.conteo),
-    titulo: "Ahora toca «Deshacer»",
-    texto: "Así se borra lo último que hiciste. (Si el menú se cerró, ábrelo otra vez con los tres puntitos ⋮.)",
+    titulo: "Bórralo",
+    texto: "Toca «Deshacer».",
     alEmpezar: paso => { paso.antes = leerConteo(practica.conteo.id); },
     // Comparo con el número más alto que haya visto: si suma de más antes de deshacer, igual cuenta
     hacer: paso => {
@@ -112,50 +107,43 @@ const PASOS_RECORRIDO = [
       paso.antes = Math.max(paso.antes, ahora);
       return ahora < paso.antes;
     },
-    bien: "Se deshizo. En ese mismo menú, «Ajustes» cambia cuánto tarda en vaciarse, la meta " +
-          "y si sale en tu informe; y «Mover a…» la lleva a otro grupo.",
+    bien: "Listo. En ese menú también están «Ajustes», «Mover a…» y «Personalizar».",
     espera: 3500,
   },
   {
     buscar: () => document.getElementById("tarjeta-agregar"),
     titulo: "Agrega las tuyas",
-    texto: "Con el + creas barras nuevas: de un toque, de arrastrar o por conteo. " +
-           "También hay ejemplos listos para agregar con un toque.",
+    texto: "Con el + creas barras nuevas, o agregas un ejemplo con un toque.",
     boton: "Siguiente",
   },
   {
     buscar: () => tarjeta(practica.clic),
     titulo: "Muévelas a tu gusto",
-    texto: "Mantén el dedo sobre el nombre de una tarjeta y llévala a otro puesto. Si la llevas a la papelera de abajo, se borra.",
+    texto: "Mantén el dedo sobre el nombre de una tarjeta y llévala a otro puesto.",
     boton: "Siguiente",
   },
   {
     buscar: () => document.getElementById("pestanas"),
     titulo: "Grupos",
-    texto: "Arriba creas grupos para ordenar tus barras: salud, estudio, lo que quieras. Satisfacción siempre va primero. " +
-           "En el celular, desliza el dedo a los lados para pasar de un grupo a otro.",
+    texto: "Ordena tus barras en grupos. Desliza a los lados para cambiar de grupo.",
     boton: "Siguiente",
   },
   {
     buscar: () => document.getElementById("saldo-xp"),
     titulo: "Tu XP",
-    texto: "Ganas XP al llenar tus barras. No mide si eres mejor o peor: solo cuenta lo que has hecho. " +
-           "Con él compras adornos para tus barras en la «Tienda», en el menú ☰.",
+    texto: "Lo ganas al llenar tus barras, y lo gastas en adornos en la «Tienda».",
     boton: "Siguiente",
   },
   {
     buscar: () => document.getElementById("boton-menu-principal"),
     titulo: "El menú ☰",
-    texto: "Aquí está «Mi informe», con lo que hiciste en la semana y el mes, tu respaldo, " +
-           "y «Frases», donde apagas las frases de ánimo o escribes las tuyas. " +
-           "Todo funciona sin iniciar sesión, pero tus barras solo quedan en este celular; " +
-           "si inicias sesión, se guardan en la nube y las ves en todos tus dispositivos.",
+    texto: "Aquí están tu informe, la tienda, las frases y más. Inicia sesión para guardar tus barras en la nube.",
     boton: "Siguiente",
   },
   {
     buscar: () => null,
     titulo: "¡Ya sabes usarla!",
-    texto: "Tus barras quedaron como estaban. Si quieres practicar otra vez, está en el menú ☰ › Ver recorrido.",
+    texto: "Todo quedó como estaba. Puedes repetirlo desde el menú ☰.",
     boton: "Terminar",
   },
 ];
@@ -173,6 +161,7 @@ function abrirRecorrido() {
   enPractica = true;  // La nube se queda quieta
   mostrarGrupo(GRUPO_PRINCIPAL.id); // Siempre en Satisfacción
   cerrarMenusDeBarras();
+  if (typeof esconderFrase === "function") esconderFrase(); // La frase de ánimo no estorba (frases.js)
   practica = {
     clic: barraDePractica("clic"),
     arrastre: barraDePractica("arrastre"),

@@ -1602,11 +1602,11 @@ body::after,
   width: 18px;
   height: 18px;
 }
-#lista-tienda {
+.rejilla-tienda {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   gap: 10px;
-  margin: 14px 0 6px;
+  margin: 10px 0 6px;
 }
 .ventana #lista-tienda .articulo {
   display: flex;
@@ -1673,4 +1673,56 @@ body::after,
 #tienda-confirmar p {
   margin: 0 0 4px;
   font-weight: 700;
+}
+
+/* ===== FORMAS DE BARRA (tienda.js) ===== */
+/* La barra se recorta con la figura (la máscara la pone tienda.js). Es más ancha que el vasito,
+   pero igual de alta, así las tarjetas quedan parejas */
+.barra.con-forma {
+  position: relative;
+  width: 120px;
+  height: 138px;
+  border: none;
+  border-radius: 0;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+/* El borde de la figura: un trazo grueso por el contorno; la mitad de afuera la recorta la figura */
+.barra .contorno {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.barra .contorno path {
+  fill: none;
+  stroke: var(--marco);
+  stroke-width: 8;
+  stroke-linejoin: round;
+}
+/* Las que se arrastran: contorno punteado, como el vasito */
+.barra.manual .contorno path {
+  stroke-dasharray: 9 6;
+}
+/* Con forma, el adorno se corre un poco más a la izquierda (la barra es más ancha) */
+.zona-barra.con-forma .adorno {
+  right: calc(50% + 36px);
+}
+/* Las figuritas de muestra (tienda y menú) */
+.muestra-forma {
+  overflow: visible;
+}
+.articulo .muestra.de-forma .icono {
+  width: 34px;
+  height: 34px;
+}
+.opcion-adorno .muestra-forma {
+  width: 26px;
+  height: 26px;
+}
+#lista-tienda h3 {
+  margin: 16px 0 2px;
 }

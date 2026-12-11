@@ -71,6 +71,7 @@ function filasLocales() {
       meta: actividad.meta || null,
       unidad_conteo: actividad.unidadConteo || null,
       adorno: actividad.adorno || null,
+      forma: actividad.forma || null,
       duracion: leerDuracion(actividad.id),
       unidad: localStorage.getItem(actividad.id + "-unidad") || "dias",
       ultima_vez: leerUltimaVez(actividad.id),
@@ -102,6 +103,7 @@ function filasDeLaNube(datos) {
       meta: b.meta || null,
       unidad_conteo: b.unidad_conteo || null,
       adorno: b.adorno || null,
+      forma: b.forma || null,
       duracion: Number(b.duracion),
       unidad: b.unidad,
       ultima_vez: Number(b.ultima_vez),
@@ -236,6 +238,7 @@ function escribirEnLibreta(datos) {
     if (b.meta) actividad.meta = Number(b.meta);
     if (b.unidad_conteo) actividad.unidadConteo = b.unidad_conteo;
     if (b.adorno) actividad.adorno = b.adorno;
+    if (b.forma) actividad.forma = b.forma;
     return actividad;
   });
   localStorage.setItem("actividades", JSON.stringify(nuevas));
