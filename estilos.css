@@ -247,6 +247,23 @@ h1 {
   color: var(--texto);
   font-size: 15px;
 }
+/* El interruptor de "Agregar al informe": la cajita y el texto en el mismo renglón */
+.ajustes .opcion-informe {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 14px;
+  color: var(--texto);
+  cursor: pointer;
+}
+.ajustes .opcion-informe input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--acento);  /* El chulito toma el color escogido */
+}
+
 /* ===== OCULTAR DE VERDAD LO QUE TIENE "hidden" ===== */
 /* Sin esto, el "display: block" de los botones les gana y no se esconden */
 [hidden] {
@@ -261,6 +278,18 @@ h1 {
   cursor: ns-resize;     /* En PC, el mouse se vuelve una flechita de arriba-abajo */
   user-select: none;     /* Que no se seleccione texto al arrastrar */
   -webkit-user-select: none;
+  -webkit-touch-callout: none; /* En iPhone, que no salga el menú al mantener hundido */
+}
+
+/* La "zona" de la barra: toda la franja de la tarjeta a la altura de la barra (y un poquito más arriba).
+   En las barras que se arrastran, tocar en cualquier parte de esa franja agarra la barra,
+   así el dedo no tiene que caer justo encima (app.js, conectarArrastre) */
+.zona-barra {
+  margin-top: -10px;
+  padding-top: 10px;
+}
+.zona-barra.manual {
+  cursor: ns-resize;
   -webkit-touch-callout: none; /* En iPhone, que no salga el menú al mantener hundido */
 }
 
@@ -325,6 +354,63 @@ h1 {
   font-size: 50px;          /* El + grandote */
   color: var(--borde-fuerte);
   cursor: pointer;
+}
+
+/* ===== FRASE DE ÁNIMO (frases.js) ===== */
+/* En el celular: un globito delgado entre la cabecera y las pestañas, que sale un momento al abrir */
+#globo-frase {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 676px;
+  width: calc(100% - 48px);
+  box-sizing: border-box;
+  margin: -4px auto 12px;
+  padding: 8px 16px;
+  border-radius: 18px;
+  background: var(--vidrio);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--sombra);
+  color: var(--texto-suave);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: opacity 0.4s;
+}
+#globo-frase .icono {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--acento);
+}
+#globo-frase.entrando {
+  animation: frase-entra 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#globo-frase.saliendo {
+  opacity: 0;
+}
+@keyframes frase-entra {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+/* En el PC (pantalla ancha): fijo en el espacio vacío de la izquierda, más grande */
+#globo-frase.fija {
+  position: fixed;
+  top: 140px;
+  left: 24px;
+  width: calc((100vw - 700px) / 2 - 48px);
+  max-width: 260px;
+  margin: 0;
+  align-items: flex-start;
+  padding: 18px;
+  border-radius: 22px;
+  font-size: 16px;
+}
+#globo-frase.fija .icono {
+  width: 22px;
+  height: 22px;
 }
 
 /* ===== PESTAÑAS DE ARRIBA ===== */
@@ -542,6 +628,51 @@ h1 {
   cursor: pointer;
 }
 
+/* ===== BARRAS POR CONTEO ===== */
+/* La barra se divide en cuadritos, uno por cada parte de la meta; se llenan de abajo hacia arriba */
+.segmentos {
+  height: 100%;
+  display: flex;
+  flex-direction: column-reverse; /* El primero queda abajo */
+  gap: 3px;
+  padding: 3px;
+  box-sizing: border-box;
+}
+.segmento {
+  position: relative;
+  flex: 1;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--acento) 12%, transparent); /* Vacío: apenas se nota, para ver las partes */
+  transition: background 0.3s;
+}
+.segmento.lleno {
+  background: var(--acento);
+}
+/* El mismo brillo de lado que el líquido de las otras barras */
+.segmento.lleno::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 55%);
+}
+/* Con muchas partes, van pegadas y sin esquinas, para que quepan */
+.segmentos.muchos {
+  gap: 0;
+  padding: 0;
+}
+.segmentos.muchos .segmento {
+  border-radius: 0;
+}
+
+/* El texto "3 / 6 vasos", debajo del nombre */
+.conteo {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--texto-suave);
+  font-weight: 700;
+}
+
 /* ===== CONTADOR DE DÍAS (BARRAS DE DESARROLLO) ===== */
 /* Píldora suave del color principal, debajo del nombre */
 .dias {
@@ -578,12 +709,18 @@ h1 {
   padding: 16px;
 }
 
-/* ===== RECORRIDO DE BIENVENIDA ===== */
-/* Capa que tapa toda la pantalla: así no se toca nada de atrás por accidente */
+/* ===== RECORRIDO DE PRÁCTICA ===== */
+/* La capa del recorrido. Ella misma deja pasar los toques (pointer-events: none);
+   lo que no se puede tocar lo cubren las "tapas" que recorrido.js pone alrededor del hueco de luz */
 #recorrido {
   position: fixed;
   inset: 0;
   z-index: 40;
+  pointer-events: none;
+}
+.recorrido-tapa {
+  position: fixed;
+  pointer-events: auto;  /* Atrapa los toques en la parte oscura */
 }
 
 /* El hueco de luz: una cajita transparente con una sombra enorme que oscurece todo lo demás */
@@ -607,6 +744,18 @@ h1 {
   padding: 16px 18px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
   transition: top 0.3s;
+  pointer-events: auto;  /* El globito sí se toca (sus botones) */
+}
+/* En los pasos de práctica, una rayita de color a la izquierda: "te toca a ti" */
+#recorrido-globo.practica {
+  border-left: 5px solid var(--acento);
+}
+/* El chulito del "¡Muy bien!" */
+#recorrido-globo h3 .icono {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+  margin-right: 4px;
 }
 #recorrido-globo h3 {
   margin: 4px 0 6px;
@@ -641,6 +790,12 @@ h1 {
   color: var(--acento-texto);
   font-size: 15px;
   cursor: pointer;
+}
+/* En los pasos de práctica el botón es solo para omitir: más discreto */
+#recorrido-siguiente.omitir {
+  background: none;
+  color: var(--texto-suave);
+  border: 1px solid var(--texto-apagado);
 }
 
 /* ===== MI INFORME ===== */
@@ -814,6 +969,79 @@ body.sin-scroll {
   margin-top: 6px;
 }
 
+/* ===== VENTANA DE FRASES (frases.js) ===== */
+#ventana-frases {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+/* Casilla y texto en el mismo renglón */
+.ventana .interruptor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  text-align: left;
+  font-size: 15px;
+  cursor: pointer;
+}
+.ventana .interruptor input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--acento);
+}
+#lista-mis-frases {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+  text-align: left;
+}
+#lista-mis-frases li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  padding: 8px 6px 8px 12px;
+  border-radius: 14px;
+  background: var(--vacio);
+  font-size: 15px;
+}
+#lista-mis-frases li span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#lista-mis-frases li.sin-frases {
+  background: none;
+  color: var(--texto-suave);
+  padding-left: 0;
+}
+.ventana .quitar-frase {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texto-suave);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ventana .quitar-frase .icono {
+  width: 16px;
+  height: 16px;
+}
+
 /* ===== VENTANA DE TEMAS ===== */
 #ventana-tema {
   position: fixed;
@@ -917,6 +1145,35 @@ body::after,
 }
 
 /* Lisos con dibujitos: toman el color del tema, así combinan solos */
+/* El de base: mosaico de hojitas que parecen ir cayendo (cada una girada y de tamaño distinto),
+   blancas sobre un tono suave del color escogido */
+[data-fondo="hojitas"] {
+  --capa: color-mix(in srgb, var(--acento) 13%, var(--fondo));
+  --textura: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cg fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath transform='translate(14.0 24.2) rotate(-30) scale(0.72)' stroke-width='2.50' d='M-2 -11 C8 -8 6 6 0 11 C-5 4 -7 -5 -2 -11 Z M-1 -7 Q1 2 0 14'/%3E%3Cpath transform='translate(-186.0 24.2) rotate(-30) scale(0.72)' stroke-width='2.50' d='M-2 -11 C8 -8 6 6 0 11 C-5 4 -7 -5 -2 -11 Z M-1 -7 Q1 2 0 14'/%3E%3Cpath transform='translate(60.4 18.3) rotate(35) scale(0.91)' stroke-width='1.98' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(-139.6 18.3) rotate(35) scale(0.91)' stroke-width='1.98' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(102.2 21.4) rotate(44) scale(0.73)' stroke-width='2.47' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(-97.8 21.4) rotate(44) scale(0.73)' stroke-width='2.47' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(142.5 22.0) rotate(-62) scale(0.89)' stroke-width='2.02' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(-57.5 22.0) rotate(-62) scale(0.89)' stroke-width='2.02' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(185.1 23.1) rotate(-53) scale(0.83)' stroke-width='2.17' d='M-2 -11 C8 -8 6 6 0 11 C-5 4 -7 -5 -2 -11 Z M-1 -7 Q1 2 0 14'/%3E%3Cpath transform='translate(-14.9 23.1) rotate(-53) scale(0.83)' stroke-width='2.17' d='M-2 -11 C8 -8 6 6 0 11 C-5 4 -7 -5 -2 -11 Z M-1 -7 Q1 2 0 14'/%3E%3Cpath transform='translate(42.3 61.4) rotate(11) scale(0.97)' stroke-width='1.86' d='M-2 -11 C8 -8 6 6 0 11 C-5 4 -7 -5 -2 -11 Z M-1 -7 Q1 2 0 14'/%3E%3Cpath transform='translate(-157.7 61.4) rotate(11) scale(0.97)' stroke-width='1.86' d='M-2 -11 C8 -8 6 6 0 11 C-5 4 -7 -5 -2 -11 Z M-1 -7 Q1 2 0 14'/%3E%3Cpath transform='translate(78.5 58.4) rotate(47) scale(0.77)' stroke-width='2.34' d='M0 -11 C7 -6 7 5 0 11 C-7 5 -7 -6 0 -11 Z M0 -8 V14'/%3E%3Cpath transform='translate(-121.5 58.4) rotate(47) scale(0.77)' stroke-width='2.34' d='M0 -11 C7 -6 7 5 0 11 C-7 5 -7 -6 0 -11 Z M0 -8 V14'/%3E%3Cpath transform='translate(117.6 59.3) rotate(-29) scale(0.98)' stroke-width='1.84' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(-82.4 59.3) rotate(-29) scale(0.98)' stroke-width='1.84' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(162.8 63.8) rotate(-62) scale(0.75)' stroke-width='2.40' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(-37.2 63.8) rotate(-62) scale(0.75)' stroke-width='2.40' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(200.1 59.2) rotate(-43) scale(0.97)' stroke-width='1.86' d='M0 -11 C7 -6 7 5 0 11 C-7 5 -7 -6 0 -11 Z M0 -8 V14'/%3E%3Cpath transform='translate(0.1 59.2) rotate(-43) scale(0.97)' stroke-width='1.86' d='M0 -11 C7 -6 7 5 0 11 C-7 5 -7 -6 0 -11 Z M0 -8 V14'/%3E%3Cpath transform='translate(18.4 98.4) rotate(23) scale(0.97)' stroke-width='1.86' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(-181.6 98.4) rotate(23) scale(0.97)' stroke-width='1.86' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(56.0 99.1) rotate(-30) scale(0.78)' stroke-width='2.31' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(-144.0 99.1) rotate(-30) scale(0.78)' stroke-width='2.31' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(98.0 100.3) rotate(16) scale(0.73)' stroke-width='2.47' d='M-2 -11 C8 -8 6 6 0 11 C-5 4 -7 -5 -2 -11 Z M-1 -7 Q1 2 0 14'/%3E%3Cpath transform='translate(-102.0 100.3) rotate(16) scale(0.73)' stroke-width='2.47' d='M-2 -11 C8 -8 6 6 0 11 C-5 4 -7 -5 -2 -11 Z M-1 -7 Q1 2 0 14'/%3E%3Cpath transform='translate(139.5 103.6) rotate(19) scale(0.87)' stroke-width='2.07' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(-60.5 103.6) rotate(19) scale(0.87)' stroke-width='2.07' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(180.1 101.9) rotate(62) scale(0.79)' stroke-width='2.28' d='M-2 -11 C8 -8 6 6 0 11 C-5 4 -7 -5 -2 -11 Z M-1 -7 Q1 2 0 14'/%3E%3Cpath transform='translate(-19.9 101.9) rotate(62) scale(0.79)' stroke-width='2.28' d='M-2 -11 C8 -8 6 6 0 11 C-5 4 -7 -5 -2 -11 Z M-1 -7 Q1 2 0 14'/%3E%3Cpath transform='translate(37.0 140.9) rotate(-21) scale(0.77)' stroke-width='2.34' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(-163.0 140.9) rotate(-21) scale(0.77)' stroke-width='2.34' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(83.5 143.8) rotate(-54) scale(0.94)' stroke-width='1.91' d='M0 -11 C7 -6 7 5 0 11 C-7 5 -7 -6 0 -11 Z M0 -8 V14'/%3E%3Cpath transform='translate(-116.5 143.8) rotate(-54) scale(0.94)' stroke-width='1.91' d='M0 -11 C7 -6 7 5 0 11 C-7 5 -7 -6 0 -11 Z M0 -8 V14'/%3E%3Cpath transform='translate(118.9 136.5) rotate(-59) scale(1.00)' stroke-width='1.80' d='M0 -11 C7 -6 7 5 0 11 C-7 5 -7 -6 0 -11 Z M0 -8 V14'/%3E%3Cpath transform='translate(-81.1 136.5) rotate(-59) scale(1.00)' stroke-width='1.80' d='M0 -11 C7 -6 7 5 0 11 C-7 5 -7 -6 0 -11 Z M0 -8 V14'/%3E%3Cpath transform='translate(161.6 136.4) rotate(-6) scale(0.86)' stroke-width='2.09' d='M0 -11 C7 -6 7 5 0 11 C-7 5 -7 -6 0 -11 Z M0 -8 V14'/%3E%3Cpath transform='translate(-38.4 136.4) rotate(-6) scale(0.86)' stroke-width='2.09' d='M0 -11 C7 -6 7 5 0 11 C-7 5 -7 -6 0 -11 Z M0 -8 V14'/%3E%3Cpath transform='translate(205.1 143.8) rotate(55) scale(0.96)' stroke-width='1.88' d='M-2 -11 C8 -8 6 6 0 11 C-5 4 -7 -5 -2 -11 Z M-1 -7 Q1 2 0 14'/%3E%3Cpath transform='translate(5.1 143.8) rotate(55) scale(0.96)' stroke-width='1.88' d='M-2 -11 C8 -8 6 6 0 11 C-5 4 -7 -5 -2 -11 Z M-1 -7 Q1 2 0 14'/%3E%3Cpath transform='translate(23.1 177.8) rotate(-69) scale(0.74)' stroke-width='2.43' d='M0 -11 C7 -6 7 5 0 11 C-7 5 -7 -6 0 -11 Z M0 -8 V14'/%3E%3Cpath transform='translate(-176.9 177.8) rotate(-69) scale(0.74)' stroke-width='2.43' d='M0 -11 C7 -6 7 5 0 11 C-7 5 -7 -6 0 -11 Z M0 -8 V14'/%3E%3Cpath transform='translate(54.0 181.2) rotate(-38) scale(0.91)' stroke-width='1.98' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(-146.0 181.2) rotate(-38) scale(0.91)' stroke-width='1.98' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(102.3 177.4) rotate(53) scale(0.73)' stroke-width='2.47' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(-97.7 177.4) rotate(53) scale(0.73)' stroke-width='2.47' d='M0 -10 C9 -8 9 6 0 10 C-9 6 -9 -8 0 -10 Z M0 -7 V13 M0 -1 L4 -4 M0 4 L-4 1'/%3E%3Cpath transform='translate(144.7 176.2) rotate(-2) scale(0.65)' stroke-width='2.77' d='M-2 -11 C8 -8 6 6 0 11 C-5 4 -7 -5 -2 -11 Z M-1 -7 Q1 2 0 14'/%3E%3Cpath transform='translate(-55.3 176.2) rotate(-2) scale(0.65)' stroke-width='2.77' d='M-2 -11 C8 -8 6 6 0 11 C-5 4 -7 -5 -2 -11 Z M-1 -7 Q1 2 0 14'/%3E%3Cpath transform='translate(181.6 184.2) rotate(-67) scale(0.97)' stroke-width='1.86' d='M0 -11 C7 -6 7 5 0 11 C-7 5 -7 -6 0 -11 Z M0 -8 V14'/%3E%3Cpath transform='translate(-18.4 184.2) rotate(-67) scale(0.97)' stroke-width='1.86' d='M0 -11 C7 -6 7 5 0 11 C-7 5 -7 -6 0 -11 Z M0 -8 V14'/%3E%3C/g%3E%3C/svg%3E");
+  --textura-tam: 200px 200px;
+  --textura-color: rgba(255, 255, 255, 0.95);
+}
+[data-modo="oscuro"][data-fondo="hojitas"],
+[data-modo="oscuro"] [data-fondo="hojitas"] {
+  --capa: color-mix(in srgb, var(--acento) 10%, var(--fondo));
+  --textura-color: rgba(255, 255, 255, 0.07);
+}
+
+/* Figuritas: un tono suave del color escogido con figuritas de línea blancas encima
+   (corazón, hojita, estrella, nube, gota, sol, barrita, luna, destello, flor), como el fondo de los chats */
+[data-fondo="figuritas"] {
+  --capa: color-mix(in srgb, var(--acento) 13%, var(--fondo));
+  --textura: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 52 L17 39 A7.5 7.5 0 0 1 30 28 A7.5 7.5 0 0 1 43 39 Z'/%3E%3Cpath d='M86 46 Q86 22 112 20 Q110 44 86 46 Z M86 46 L104 28'/%3E%3Cpath d='M170 22 L174 34 L187 34 L177 42 L181 54 L170 46 L159 54 L163 42 L153 34 L166 34 Z'/%3E%3Cpath d='M24 124 A9 9 0 0 1 26 106 A12 12 0 0 1 49 103 A9.5 9.5 0 0 1 53 124 Z'/%3E%3Cpath d='M120 90 C116 96 110 103 110 109 A10 10 0 0 0 130 109 C130 103 124 96 120 90 Z'/%3E%3Ccircle cx='200' cy='110' r='7'/%3E%3Cpath d='M200 97 v-4 M200 123 v4 M187 110 h-4 M213 110 h4 M191 101 l-3 -3 M209 119 l3 3 M191 119 l-3 3 M209 101 l3 -3'/%3E%3Crect x='23' y='162' width='14' height='36' rx='7'/%3E%3Cpath d='M23 184 h14'/%3E%3Cpath d='M110 176 A11 11 0 1 0 116 196 A9 9 0 0 1 110 176 Z'/%3E%3Cpath d='M160 158 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 z'/%3E%3Ccircle cx='214' cy='186' r='4.5'/%3E%3Ccircle cx='223' cy='195' r='4.5'/%3E%3Ccircle cx='214' cy='204' r='4.5'/%3E%3Ccircle cx='205' cy='195' r='4.5'/%3E%3Cpath d='M140 218 v14 M133 225 h14'/%3E%3Cpath d='M58 150 q6 -7 12 0 t12 0'/%3E%3Cpath d='M66 226 q6 -7 12 0 t12 0'/%3E%3C/g%3E%3Cg fill='black'%3E%3Ccircle cx='72' cy='78' r='2'/%3E%3Ccircle cx='150' cy='66' r='2'/%3E%3Ccircle cx='160' cy='132' r='2'/%3E%3Ccircle cx='232' cy='150' r='2'/%3E%3Ccircle cx='196' cy='232' r='2'/%3E%3Ccircle cx='62' cy='196' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+  --textura-tam: 240px 240px;
+  --textura-color: rgba(255, 255, 255, 0.95);
+}
+/* En modo oscuro: fondo oscuro con un toque del color y líneas blancas muy suaves */
+[data-modo="oscuro"][data-fondo="figuritas"],
+[data-modo="oscuro"] [data-fondo="figuritas"] {
+  --capa: color-mix(in srgb, var(--acento) 10%, var(--fondo));
+  --textura-color: rgba(255, 255, 255, 0.07);
+}
+
 [data-fondo="puntos"] {
   --capa: radial-gradient(circle, color-mix(in srgb, var(--acento) 24%, transparent) 1.8px, transparent 2.3px) 0 0 / 22px 22px, var(--fondo);
 }
@@ -983,6 +1240,22 @@ body::after,
 #panel.entrando .necesidad {
   animation: aparecer 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+/* Al deslizar a otro grupo, las tarjetas entran por el lado hacia donde se deslizó (app.js, irAlGrupoVecino) */
+#panel.desde-derecha {
+  animation: entra-derecha 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#panel.desde-izquierda {
+  animation: entra-izquierda 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes entra-derecha {
+  from { transform: translateX(40px); opacity: 0.4; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+@keyframes entra-izquierda {
+  from { transform: translateX(-40px); opacity: 0.4; }
+  to   { transform: translateX(0); opacity: 1; }
 }
 
 /* Al llenar una barra, da un saltito de alegría */
@@ -1213,4 +1486,191 @@ body::after,
 .xp-flotante.devuelto {
   background: var(--vacio);
   color: var(--texto-suave);
+}
+
+/* ===== TIENDA DE ADORNOS (tienda.js) ===== */
+/* El adorno de la barra: un circulito blanco con el dibujo, en la esquina de arriba a la IZQUIERDA de la barra
+   (a la derecha están los tres puntitos).
+   No atrapa el dedo (pointer-events: none), así no estorba para arrastrar la barra */
+.zona-barra {
+  position: relative;
+}
+.adorno {
+  position: absolute;
+  top: 0;
+  right: calc(50% + 18px);
+  width: 34px;
+  height: 34px;
+  border: 2px solid color-mix(in srgb, var(--acento) 25%, transparent);
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--superficie);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: adorno-entra 0.4s cubic-bezier(0.2, 0.8, 0.2, 1.4);
+}
+.adorno .icono {
+  width: 20px;
+  height: 20px;
+}
+@keyframes adorno-entra {
+  from { transform: scale(0.3); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+/* "Relleno brillante": un destello suave que cruza el líquido cada tanto */
+.barra.brillante .relleno {
+  overflow: hidden;
+}
+.barra.brillante .relleno::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  transform: skewX(-18deg);
+  animation: destello-barra 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes destello-barra {
+  0%, 55% { left: -60%; }
+  100%    { left: 130%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .barra.brillante .relleno::before { animation: none; left: 10%; opacity: 0.5; }
+}
+
+/* La cajita "Adornar con:" dentro de la tarjeta */
+.lista-adornar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 6px 0;
+}
+.necesidad .ajustes .opcion-adorno {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 8px 4px;
+  font-size: 12px;
+  border-radius: 14px;
+  background: var(--vacio);
+  color: var(--texto);
+  border: 2px solid transparent;
+}
+.necesidad .ajustes .opcion-adorno.puesto {
+  border-color: var(--acento);
+}
+.opcion-adorno .icono {
+  width: 22px;
+  height: 22px;
+}
+
+/* La ventana */
+#ventana-tienda {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+#ventana-tienda .ventana {
+  max-width: 420px;
+}
+.tienda-saldo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--vacio);
+  color: var(--acento);
+  font-weight: 700;
+}
+.tienda-saldo .icono {
+  width: 18px;
+  height: 18px;
+}
+#lista-tienda {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+.ventana #lista-tienda .articulo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  padding: 12px 6px 10px;
+  border-radius: 18px;
+  background: var(--vacio);
+  color: var(--texto);
+  font-weight: 600;
+  border: 2px solid transparent;
+}
+.ventana #lista-tienda .articulo b {
+  font-size: 14px;
+  line-height: 1.2;
+}
+.ventana #lista-tienda .articulo small {
+  font-size: 12px;
+}
+.articulo .muestra {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--superficie);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  margin-bottom: 4px;
+}
+.articulo .muestra .icono {
+  width: 28px;
+  height: 28px;
+}
+.articulo .precio {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--acento) !important;
+  font-weight: 700;
+}
+.articulo .precio .icono {
+  width: 14px;
+  height: 14px;
+}
+.ventana #lista-tienda .articulo.comprado {
+  border-color: var(--acento);
+}
+/* Lo que todavía no alcanza: más suave, sin regaño */
+.ventana #lista-tienda .articulo.lejos {
+  opacity: 0.6;
+}
+.articulo.lejos .precio {
+  color: var(--texto-suave) !important;
+}
+#tienda-confirmar {
+  margin: 12px 0 4px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--vacio);
+}
+#tienda-confirmar p {
+  margin: 0 0 4px;
+  font-weight: 700;
 }

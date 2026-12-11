@@ -45,6 +45,39 @@ function promedioDeNivel(id, desde, hasta) {
   return cuantas === 0 ? null : suma / cuantas;
 }
 
+// Qué tan cumplida estuvo una barra por conteo (de 0 a 100): en cada periodo (ej: cada día)
+// miro qué parte de la meta cumplí (sin pasar de 100 %) y saco el promedio.
+// Cuenta desde el primer toque de la barra (lo de antes no se sabe). Si no hay toques, devuelve null.
+function promedioDeConteo(id, desde, hasta) {
+  const historial = leerHistorial(id);
+  if (historial.length === 0) return null;
+  const inicio = Math.max(desde, historial[0][0]);
+  const fin = Math.min(hasta, Date.now());
+  if (fin <= inicio) return null;
+  const porPeriodo = {};
+  for (const fila of historial) {
+    const periodo = periodoActual(id, fila[0]);
+    porPeriodo[periodo] = (porPeriodo[periodo] || 0) + 1;
+  }
+  let suma = 0;
+  let cuantos = 0;
+  for (let periodo = periodoActual(id, inicio); periodo <= periodoActual(id, fin - 1); periodo++) {
+    suma += Math.min(1, (porPeriodo[periodo] || 0) / metaDe(id));
+    cuantos++;
+  }
+  return (suma / cuantos) * 100;
+}
+
+// Cómo se dice la cantidad de una barra: "14 vasos" en las de conteo, "3 veces" en las demás.
+// Con 1, intenta el singular sencillo ("1 vaso", "1 vez"); si la palabra es rara, la deja como está.
+function textoCantidad(actividad, cuantas) {
+  const unidad = actividad.tipo === CONTEO ? unidadConteoDe(actividad.id) : "veces";
+  if (cuantas !== 1) return cuantas + " " + unidad;
+  if (unidad === "veces") return "1 vez";
+  if (/[aeiou]s$/i.test(unidad) && !/es$/i.test(unidad)) return "1 " + unidad.slice(0, -1);
+  return "1 " + unidad;
+}
+
 // La última vez que la hice (de todo el historial), o null si nunca
 function ultimaVezQueLaHice(id) {
   const veces = leerHistorial(id).filter(fila => fila[2] >= fila[1]);
@@ -87,8 +120,11 @@ function pintarInforme() {
   const contenido = document.getElementById("informe-contenido");
   contenido.innerHTML = "";
 
+  // Solo las barras que la persona quiere ver aquí (en Ajustes de cada barra: "Agregar al informe")
+  const actividadesDelInforme = actividades.filter(vaAlInforme);
+
   // Cuántas veces hice cada barra, en este período y en el anterior
-  const datos = actividades.map(actividad => ({
+  const datos = actividadesDelInforme.map(actividad => ({
     actividad: actividad,
     veces: vecesDeLaBarra(actividad.id, desde, hasta),
     vecesAntes: vecesDeLaBarra(actividad.id, desdeAnterior, desde).length,
@@ -169,7 +205,7 @@ function pintarInforme() {
       lleno.style.width = (dato.veces.length / maximoBarra) * 100 + "%";
       tira.append(lleno);
       fila.append(tira);
-      fila.append(hacer("span", "informe-valor", dato.veces.length + (dato.veces.length === 1 ? " vez" : " veces")));
+      fila.append(hacer("span", "informe-valor", textoCantidad(dato.actividad, dato.veces.length)));
       ranking.append(fila);
     }
   }
@@ -178,8 +214,11 @@ function pintarInforme() {
 
   // --- 4. Qué tan llenas estuvieron ---
   const niveles = seccion("Qué tan llenas estuvieron");
-  const promedios = actividades
-    .map(actividad => ({ actividad: actividad, promedio: promedioDeNivel(actividad.id, desde, hasta) }))
+  const promedios = actividadesDelInforme
+    .map(actividad => ({
+      actividad: actividad,
+      promedio: actividad.tipo === CONTEO ? promedioDeConteo(actividad.id, desde, hasta) : promedioDeNivel(actividad.id, desde, hasta),
+    }))
     .filter(dato => dato.promedio !== null)
     .sort((a, b) => b.promedio - a.promedio);
   for (const dato of promedios) {
@@ -194,12 +233,12 @@ function pintarInforme() {
     niveles.append(fila);
   }
   if (promedios.length === 0) niveles.append(hacer("p", "informe-suave", "Aparecerá cuando llenes tus barras."));
-  else niveles.append(hacer("small", "informe-suave", "Es el nivel promedio de cada barra en estos días."));
+  else niveles.append(hacer("small", "informe-suave", "Es el nivel promedio de cada barra en estos días (en las de conteo, qué parte de la meta cumpliste)."));
   contenido.append(niveles);
 
   // --- 5. La última vez (de siempre, no solo del período) ---
   const ultimas = seccion("La última vez");
-  const conFecha = actividades
+  const conFecha = actividadesDelInforme
     .map(actividad => ({ actividad: actividad, hora: ultimaVezQueLaHice(actividad.id) }))
     .sort((a, b) => (b.hora || 0) - (a.hora || 0)); // Las más recientes primero
   for (const dato of conFecha) {

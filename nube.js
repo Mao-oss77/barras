@@ -45,8 +45,9 @@ let sincronizando = false;
 
 // Dice si este dispositivo ya quedó enlazado con la cuenta (ya se eligió qué barras usar).
 // Mientras no, no subo ni bajo nada, para no pisar las barras de la nube por accidente.
+// Mientras se practica en el recorrido, tampoco: lo de la práctica no debe llegar a la nube.
 function nubeLista() {
-  return usuario !== null && localStorage.getItem("nube-lista") === "si";
+  return !enPractica && usuario !== null && localStorage.getItem("nube-lista") === "si";
 }
 
 // ===== CÓMO SE VEN LAS FILAS EN LA NUBE =====
@@ -66,6 +67,10 @@ function filasLocales() {
       nombre: actividad.nombre,
       boton: actividad.boton,
       tipo: actividad.tipo,
+      en_informe: vaAlInforme(actividad),
+      meta: actividad.meta || null,
+      unidad_conteo: actividad.unidadConteo || null,
+      adorno: actividad.adorno || null,
       duracion: leerDuracion(actividad.id),
       unidad: localStorage.getItem(actividad.id + "-unidad") || "dias",
       ultima_vez: leerUltimaVez(actividad.id),
@@ -93,6 +98,10 @@ function filasDeLaNube(datos) {
       nombre: b.nombre,
       boton: b.boton,
       tipo: b.tipo,
+      en_informe: b.en_informe !== false,
+      meta: b.meta || null,
+      unidad_conteo: b.unidad_conteo || null,
+      adorno: b.adorno || null,
       duracion: Number(b.duracion),
       unidad: b.unidad,
       ultima_vez: Number(b.ultima_vez),
@@ -161,7 +170,7 @@ function guardarPendientes(pendientes) {
 // Miro solo la marca de la libreta (no si ya cargó la sesión): así no se escapa
 // lo que anote en el primer segundo después de abrir, mientras la sesión todavía está cargando.
 function nubeAnotar(id, fila) {
-  if (localStorage.getItem("nube-lista") !== "si") return;
+  if (enPractica || localStorage.getItem("nube-lista") !== "si") return;
   const pendientes = leerPendientes();
   pendientes.push({ accion: "anotar", barra: id, hora: fila[0], antes: fila[1], despues: fila[2] });
   guardarPendientes(pendientes);
@@ -169,7 +178,7 @@ function nubeAnotar(id, fila) {
 
 // app.js me avisa cada vez que Deshacer borra algo del historial
 function nubeBorrar(id, hora) {
-  if (localStorage.getItem("nube-lista") !== "si") return;
+  if (enPractica || localStorage.getItem("nube-lista") !== "si") return;
   const pendientes = leerPendientes();
   pendientes.push({ accion: "borrar", barra: id, hora: hora });
   guardarPendientes(pendientes);
@@ -223,6 +232,10 @@ function escribirEnLibreta(datos) {
   const nuevas = datos.barras.map(function (b) {
     const actividad = { id: b.id, nombre: b.nombre, boton: b.boton, grupo: b.grupo_id, tipo: b.tipo };
     if (b.creada !== null) actividad.creada = Number(b.creada);
+    if (b.en_informe === false) actividad.informe = false;
+    if (b.meta) actividad.meta = Number(b.meta);
+    if (b.unidad_conteo) actividad.unidadConteo = b.unidad_conteo;
+    if (b.adorno) actividad.adorno = b.adorno;
     return actividad;
   });
   localStorage.setItem("actividades", JSON.stringify(nuevas));

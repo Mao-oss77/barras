@@ -24,7 +24,11 @@ const COLORES = [
 ];
 
 // "foto" es la que escoge la persona de su galería
+// "hojitas" es el de base: el que tiene quien nunca ha escogido otro
+const FONDO_POR_DEFECTO = "hojitas";
 const FONDOS = [
+  { id: "hojitas",   nombre: "Hojitas" },
+  { id: "figuritas", nombre: "Figuritas" },
   { id: "liso",      nombre: "Liso" },
   { id: "puntos",    nombre: "Puntos" },
   { id: "cuadros",   nombre: "Cuadros" },
@@ -63,8 +67,8 @@ function colorGuardado() {
 
 function fondoGuardado() {
   const guardado = localStorage.getItem("fondo");
-  if (guardado === "foto" && !localStorage.getItem("fondo-foto")) return "liso";
-  return FONDOS.some(f => f.id === guardado) ? guardado : "liso";
+  if (guardado === "foto" && !localStorage.getItem("fondo-foto")) return FONDO_POR_DEFECTO;
+  return FONDOS.some(f => f.id === guardado) ? guardado : FONDO_POR_DEFECTO;
 }
 
 // Dice si un color es claro (entonces la letra encima va oscura, para que se lea)

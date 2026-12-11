@@ -11,22 +11,23 @@
   <title>Nivel de satisfacción</title>
   <!-- Para que se pueda instalar como app: nombre, ícono y colores (ver manifest.json) -->
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="iconos/icono-192.png">
+  <link rel="icon" href="iconos/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="iconos/icono-192.png" type="image/png">
   <link rel="apple-touch-icon" href="iconos/icono-180.png">
   <meta name="theme-color" content="#ffffff">
   <!-- Conecta el archivo de estilos (colores, tamaños, posiciones) -->
-  <!-- El "?v=" es la versión: cada vez que cambie estilos.css, app.js, xp.js, nube.js, recorrido.js, informe.js, tema.js o iconos.js, hay que subir ese número
+  <!-- El "?v=" es la versión: cada vez que cambie estilos.css, app.js, xp.js, nube.js, recorrido.js, informe.js, frases.js, tienda.js, tema.js o iconos.js, hay que subir ese número
        (en todos a la vez). Así el celular sabe que tiene que pedirlos de nuevo y no mezcla viejos con nuevos. -->
   <!-- Letra Nunito (redondita y amigable), de Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- "media=print" y luego "all": así la letra se descarga sin hacer esperar a la página -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="estilos.css?v=20">
+  <link rel="stylesheet" href="estilos.css?v=33">
   <!-- Los íconos de línea (los demás archivos los usan) -->
-  <script src="iconos.js?v=20"></script>
+  <script src="iconos.js?v=33"></script>
   <!-- Pone el color y el fondo elegidos antes de pintar la página -->
-  <script src="tema.js?v=20"></script>
+  <script src="tema.js?v=33"></script>
 </head>
 
 <!-- ===== CUERPO: todo lo que SÍ se ve en la página ===== -->
@@ -48,13 +49,18 @@
     <button id="borrar-grupo"><span data-icono="borrar"></span> Borrar este grupo</button>
     <!-- Dice "Iniciar sesión" o "Cerrar sesión" según el caso (lo pone nube.js) -->
     <button id="boton-sesion"><span data-icono="usuario"></span> Iniciar sesión</button>
+    <button id="abrir-tienda"><span data-icono="tienda"></span> Tienda</button>
     <button id="abrir-temas"><span data-icono="personalizar"></span> Personalizar</button>
+    <button id="abrir-frases"><span data-icono="frase"></span> Frases</button>
     <button id="ver-recorrido"><span data-icono="recorrido"></span> Ver recorrido</button>
     <!-- Solo aparece cuando el navegador deja instalar la app -->
     <button id="instalar-app" hidden><span data-icono="instalar"></span> Instalar app</button>
     <!-- Selector de archivos escondido: lo abre el botón "Cargar respaldo" -->
     <input type="file" id="archivo-respaldo" accept=".json,application/json" hidden>
   </div>
+
+  <!-- Frase de ánimo: en el celular sale aquí un momento al abrir; en el PC queda fija a un lado (frases.js) -->
+  <div id="globo-frase" hidden role="status"><span data-icono="frase"></span><span id="globo-frase-texto"></span></div>
 
   <!-- Pestañas: una por cada grupo, más el "+" para crear otro (las fabrica JavaScript) -->
   <div id="pestanas"></div>
@@ -76,11 +82,20 @@
           <small>Texto del botón:</small>
           <input type="text" id="nuevo-boton" maxlength="20" placeholder="Ej: Cociné">
         </div>
+        <!-- Solo las barras por conteo: la meta y la unidad -->
+        <div id="campos-conteo-nuevo" hidden>
+          <small>Meta (en cuántas partes se divide):</small>
+          <input type="number" id="nueva-meta" min="1" max="100" value="6">
+          <small>Unidad:</small>
+          <input type="text" id="nueva-unidad" maxlength="15" placeholder="Ej: vasos">
+          <small>Vuelve a cero cada día. Lo cambias después en sus Ajustes.</small>
+        </div>
         <button id="confirmar-agregar">Agregar</button>
 
-        <!-- Barras listas para agregar con un toque (solo salen en el grupo Satisfacción) -->
+        <!-- Ejemplos: barras listas para agregar con un toque, por tema (app.js, EJEMPLOS) -->
         <div id="preestablecidas">
-          <small>Preestablecidas:</small>
+          <small>O agrega un ejemplo:</small>
+          <select id="tema-ejemplos" aria-label="Tema de los ejemplos"></select>
           <div id="chips"></div>
         </div>
       </div>
@@ -143,6 +158,39 @@
     </div>
   </div>
 
+  <!-- Tienda de adornos: se compran con XP (tienda.js) -->
+  <div id="ventana-tienda" hidden>
+    <div class="ventana">
+      <button class="cerrar-ventana" id="cerrar-tienda" aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+      <h2><span data-icono="tienda"></span> Tienda</h2>
+      <p class="tienda-saldo"><span data-icono="destello"></span> Tienes <b id="tienda-saldo">0</b> XP</p>
+      <small>Adornos para tus barras. Se ponen desde los tres puntitos de cada barra, en «Adornar».</small>
+      <div id="lista-tienda"></div>
+      <div id="tienda-confirmar" hidden>
+        <p id="tienda-pregunta"></p>
+        <button id="tienda-si">Sí, comprar</button>
+        <button class="boton-texto" id="tienda-no">Ahora no</button>
+      </div>
+      <button class="boton-texto" id="listo-tienda">Listo</button>
+    </div>
+  </div>
+
+  <!-- Frases de ánimo: prenderlas o apagarlas, y escribir las propias (frases.js) -->
+  <div id="ventana-frases" hidden>
+    <div class="ventana">
+      <button class="cerrar-ventana" id="cerrar-frases" aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+      <h2><span data-icono="frase"></span> Frases</h2>
+      <label class="interruptor"><input type="checkbox" id="frases-activas"> Mostrar frases de ánimo</label>
+      <label class="interruptor"><input type="checkbox" id="frases-solo-mias"> Mostrar solo mis frases</label>
+      <h3>Mis frases</h3>
+      <small id="frases-incluidas"></small>
+      <ul id="lista-mis-frases"></ul>
+      <input type="text" id="nueva-frase" maxlength="120" placeholder="Escribe una frase">
+      <button id="agregar-frase">Agregar</button>
+      <button class="boton-texto" id="listo-frases">Listo</button>
+    </div>
+  </div>
+
   <!-- Mi informe: pantalla completa que resume el historial (la llena informe.js) -->
   <div id="informe" hidden>
     <div class="informe-cabeza">
@@ -160,8 +208,8 @@
   <div id="oferta-recorrido" hidden>
     <div class="ventana">
       <h2>¡Hola!</h2>
-      <p>¿Quieres que te muestre cómo funciona? Son unos pocos pasos.</p>
-      <button id="oferta-si">Sí, muéstrame</button>
+      <p>¿Quieres practicar cómo funciona? Lo haces tú mismo, y al terminar todo queda como estaba.</p>
+      <button id="oferta-si">Sí, practiquemos</button>
       <button class="boton-texto" id="oferta-no">Ahora no</button>
       <small>Lo puedes ver cuando quieras en el menú de arriba.</small>
     </div>
@@ -170,6 +218,12 @@
   <!-- Recorrido: pantalla oscura con un hueco de luz (el foco) y un globito con la explicación -->
   <div id="recorrido" hidden>
     <div id="recorrido-foco"></div>
+    <!-- Las "tapas" no dejan tocar lo oscuro; el hueco de luz solo se toca en los pasos de práctica (recorrido.js) -->
+    <div class="recorrido-tapa" id="tapa-arriba"></div>
+    <div class="recorrido-tapa" id="tapa-abajo"></div>
+    <div class="recorrido-tapa" id="tapa-izquierda"></div>
+    <div class="recorrido-tapa" id="tapa-derecha"></div>
+    <div class="recorrido-tapa" id="tapa-medio"></div>
     <div id="recorrido-globo">
       <small id="recorrido-cuenta"></small>
       <h3 id="recorrido-titulo"></h3>
@@ -185,10 +239,12 @@
   <!-- La librería de la nube y nube.js llevan "defer": se descargan sin frenar nada y corren al final,
        así las barras se dibujan de una vez con lo que ya está guardado en el celular -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" defer></script>
-  <script src="app.js?v=20"></script>
-  <script src="xp.js?v=20"></script>
-  <script src="nube.js?v=20" defer></script>
-  <script src="recorrido.js?v=20"></script>
-  <script src="informe.js?v=20"></script>
+  <script src="tienda.js?v=33"></script>
+  <script src="app.js?v=33"></script>
+  <script src="xp.js?v=33"></script>
+  <script src="nube.js?v=33" defer></script>
+  <script src="recorrido.js?v=33"></script>
+  <script src="informe.js?v=33"></script>
+  <script src="frases.js?v=33"></script>
 </body>
 </html>

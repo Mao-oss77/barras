@@ -177,6 +177,45 @@ function bajarAMano(id, antes, despues) {
   if (punto > despues + 0.5) marcarTecho(id, punto);
 }
 
+// ===== XP DE LAS BARRAS POR CONTEO =====
+// Cumplir toda la meta da lo mismo que llenar una barra entera que dura lo mismo
+// (ej: meta de 6 vasos que vuelve a cero cada día = 100 XP), repartido entre los toques: cada vaso da 1/6.
+// Los redondeos se reparten para que, al cumplir la meta, la suma sea exacta.
+// Pasarse de la meta no da más (igual que una barra al 100 %). El tope diario también cuenta aquí.
+// Lo que dio cada toque de este periodo se guarda en "-xpConteo", para devolverlo con Deshacer.
+function leerXPConteo(id) {
+  const guardado = JSON.parse(localStorage.getItem(id + "-xpConteo") || "null");
+  if (!guardado || guardado.periodo !== periodoActual(id)) return []; // Periodo nuevo: empieza vacío
+  return guardado.lista;
+}
+
+function guardarXPConteo(id, lista) {
+  localStorage.setItem(id + "-xpConteo", JSON.stringify({ periodo: periodoActual(id), lista: lista }));
+}
+
+// "antes" es cuántos toques llevaba antes de este
+function ganarXPConteo(id, antes) {
+  const meta = metaDe(id);
+  const total = (leerDuracion(id) / UNIDADES.dias) * XP_POR_DIA_DE_MANA; // Lo de una barra entera
+  const parte = antes < meta ? Math.round(total * (antes + 1) / meta) - Math.round(total * antes / meta) : 0;
+  const cabe = Math.max(0, TOPE_XP_DIARIO - ganadoHoy());
+  const gana = Math.min(parte, cabe);
+  if (gana > 0) {
+    nuevoMovimiento(gana, "barra", id);
+    flotarXP(id, gana);
+  }
+  guardarXPConteo(id, leerXPConteo(id).concat(gana));
+  if (gana < parte) avisarTope();
+}
+
+// Deshacer de una barra por conteo: devuelve lo que dio el último toque
+function devolverXPConteo(id) {
+  const lista = leerXPConteo(id);
+  const ultimo = lista.pop();
+  guardarXPConteo(id, lista);
+  if (ultimo > 0) nuevoMovimiento(-ultimo, "deshacer", id);
+}
+
 // Deshacer: si lo último fue llenarla, devuelve lo que dio esa llenada;
 // si lo último fue bajarla a mano, me regresa lo que se había devuelto y deja todo como estaba.
 function devolverXP(id) {
