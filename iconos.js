@@ -32,6 +32,12 @@ const ICONOS = {
   mover:        '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 13h7M13.5 10.5L16 13l-2.5 2.5"/>',
   frase:        '<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/>',
   tienda:       '<path d="M4 9h16l-1.2 10a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/>',
+  info:         '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  empezar:      '<path d="M8 5.5v13l10.5-6.5z"/>',
+  subir:        '<path d="M6 15l6-6 6 6"/>',
+  archivar:     '<path d="M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M3 4h18v4H3zM10 12h4"/>',
+  traer:        '<path d="M12 19V7M7 12l5-5 5 5M5 4h14"/>',
+  abajo:        '<path d="M6 9l6 6 6-6"/>',
   corazon:      '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.7A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
 };
 

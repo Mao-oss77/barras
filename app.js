@@ -25,6 +25,8 @@ const DISTANCIA_MOUSE = 6;
 // "arrastre": la arrastro hasta el nivel que yo quiera
 // "niveles":  la de Desarrollo: se llena arrastrando y muestra el contador de días
 //             (se llama "niveles" por dentro porque así se llamaba antes; así la nube no tiene que cambiar)
+// "rutina":   rutina de ejercicio con guía paso a paso (rutina.js): se arrastra como las de Desarrollo,
+//             cuenta los días, y además tiene el botón "Abrir rutina"
 // "conteo":   meta por conteo (ej: 6 vasos de agua): NO se vacía con el tiempo; cada toque suma 1
 //             y vuelve a cero sola cada cierto tiempo (por defecto, cada día a medianoche). Ver "BARRAS POR CONTEO".
 const TIPOS = {
@@ -32,6 +34,7 @@ const TIPOS = {
   arrastre: "Arrastrando",
   niveles:  "Arrastrando, con contador de días",
   conteo:   "Por conteo (meta)",
+  rutina:   "Rutina de ejercicio (con guía)",
 };
 
 // El tipo de las barras por conteo
@@ -39,28 +42,50 @@ const CONTEO = "conteo";
 
 // Dice si una barra de ese tipo se llena arrastrando
 function seArrastra(tipo) {
-  return tipo === "arrastre" || tipo === "niveles";
+  return tipo === "arrastre" || tipo === "niveles" || tipo === "rutina";
+}
+
+// Dice si una barra de ese tipo muestra el contador de días
+function cuentaDias(tipo) {
+  return tipo === "niveles" || tipo === "rutina";
 }
 
 // ===== EJEMPLOS (BARRAS LISTAS PARA AGREGAR CON UN TOQUE) =====
-// En la tarjeta de "Nueva barra", ordenados por tema. Son solo ideas: nada se agrega solo,
+// En la tarjeta de "Nueva barra", ordenados por tema. Los tres primeros siguen las fases del recorrido
+// de Mao (Satisfacción → Desarrollo interno → Desarrollo externo): se sugiere el camino, no se obliga.
+// Son solo ideas: nada se agrega solo,
 // la persona escoge las que quiera (en el grupo que esté viendo) y las quita cuando quiera.
 // Si ya tengo una barra con el mismo nombre, esa no aparece.
 // "tipo" es opcional: si no lo pongo, se llena con un clic.
 // "cantidad" y "unidad" dicen en cuánto se vacía (en las de conteo, cada cuánto vuelve a cero);
 // si no las pongo, usa lo de siempre (2 días; las de conteo, 1 día).
 const EJEMPLOS = {
+  // Fase 1: las cosas que disfrutas (reconectan con lo que te alimenta)
   "Satisfacción": [
     { nombre: "Música",      boton: "Hice música" },
     { nombre: "Leer",        boton: "Leí" },
     { nombre: "Series",      boton: "Vi series" },
     { nombre: "Videojuegos", boton: "Jugué" },
-    { nombre: "Socializar",  boton: "Hablé con alguien", tipo: "arrastre" }, // Un saludo no basta: se llena arrastrando
+    { nombre: "Cocinar",     boton: "Cociné" },
+  ],
+  // Fase 2: lo de adentro. Atrás de la tarjeta (¿Qué es esto?) explican qué las llena (voltear.js)
+  "Desarrollo interno": [
+    { nombre: "Superación",         boton: "Superé un reto",       tipo: "niveles", cantidad: 3, unidad: "dias" },
+    { nombre: "Autonomía",          boton: "Lo hice por mi cuenta", tipo: "niveles", cantidad: 3, unidad: "dias" },
+    { nombre: "Conexión emocional", boton: "Me abrí con alguien",  tipo: "niveles", cantidad: 3, unidad: "dias" },
+    { nombre: "Socialización",      boton: "Compartí con alguien", tipo: "niveles", cantidad: 2, unidad: "dias" },
+  ],
+  // Fase 3: habilidades y retos concretos
+  "Desarrollo externo": [
+    { nombre: "Rutina de ejercicio", boton: "Hice la rutina", tipo: "rutina",  cantidad: 3, unidad: "dias" }, // Con guía paso a paso (rutina.js)
+    { nombre: "Ejercicio",           boton: "Hice ejercicio", cantidad: 3, unidad: "dias" }, // Para quien ya tiene su rutina por fuera
+    { nombre: "Aprender un idioma",  boton: "Practiqué",      tipo: "niveles", cantidad: 2, unidad: "dias" },
+    { nombre: "Estudiar",            boton: "Estudié",        tipo: "niveles", cantidad: 2, unidad: "dias" },
+    { nombre: "Instrumento",         boton: "Practiqué",      tipo: "niveles", cantidad: 2, unidad: "dias" },
   ],
   "Salud": [
     { nombre: "Agua",        boton: "Tomé un vaso",   tipo: "conteo", meta: 6, unidadConteo: "vasos" },
     { nombre: "Caminar",     boton: "Caminé",         tipo: "arrastre", cantidad: 1, unidad: "dias" },
-    { nombre: "Ejercicio",   boton: "Hice ejercicio", cantidad: 3, unidad: "dias" },
     { nombre: "Medicamento", boton: "Lo tomé",        cantidad: 8, unidad: "horas" }, // Cada medicamento es su propia barra
     { nombre: "Dormir bien", boton: "Dormí bien",     cantidad: 1, unidad: "dias" },
   ],
@@ -203,7 +228,7 @@ function tipoDe(id) {
 
 // Dice si una barra sale en Mi informe (todas salen, menos las que la persona apagó en Ajustes)
 function vaAlInforme(actividad) {
-  return actividad.informe !== false;
+  return actividad.informe !== false && !actividad.guardada && !actividad.lograda;
 }
 
 // Cambia el tipo de una barra y la acomoda en pantalla
@@ -678,6 +703,7 @@ function conectarMover(id) {
   const tarjeta = document.getElementById("necesidad-" + id);
   hacerDespegable(tarjeta, {
     sePuedeAgarrar: function (tocado) {
+      if (document.body.classList.contains("volteadas")) return false; // Volteadas: solo se lee (voltear.js)
       if (tocado.closest("button, input, select, .ajustes")) return false;
       if (tocado.closest(".zona-barra.manual")) return false;
       return true;
@@ -737,6 +763,7 @@ function agregarActividad(nombre, boton, tipo, extra) {
   crearBarra(nueva);
   actualizarBarra(nueva.id);
   actualizarPreestablecidas();
+  pintarGuardadas(); // Por si ya son muchas a la vista: sale el consejo
 }
 
 // Muestra solo los ejemplos que todavía no tengo agregados
@@ -757,6 +784,7 @@ function quitarActividad(id) {
   document.getElementById("necesidad-" + id).remove();
   borrarDatos(id);
   actualizarPreestablecidas(); // Si era un ejemplo, vuelve a aparecer para agregarlo
+  pintarGuardadas();
 }
 
 // ===== FUNCIONES DE GRUPOS =====
@@ -832,7 +860,7 @@ function actualizarBarra(id) {
     relleno.style.background = "#e03131";  // Rojo
   }
 
-  if (tipoDe(id) === "niveles") {
+  if (cuentaDias(tipoDe(id))) {
     const dias = contarDias(id);
     document.getElementById("dias-" + id).textContent = dias + (dias === 1 ? " día" : " días");
   }
@@ -848,8 +876,12 @@ function aplicarTipo(id) {
   document.getElementById("zona-" + id).classList.toggle("manual", seArrastra(tipo));
   document.getElementById("barra-" + id).classList.toggle("de-conteo", conteo);
   document.getElementById("boton-" + id).hidden = seArrastra(tipo);
-  document.getElementById("pista-" + id).hidden = !seArrastra(tipo);
-  document.getElementById("dias-" + id).hidden = tipo !== "niveles";
+  document.getElementById("pista-" + id).hidden = !seArrastra(tipo) || tipo === "rutina";
+  document.getElementById("dias-" + id).hidden = !cuentaDias(tipo);
+  // La rutina de ejercicio: su botón en la tarjeta y sus opciones en el menú ⋮ (rutina.js)
+  for (const parte of ["rutina-", "abrir-rutina-", "editar-rutina-"]) {
+    document.getElementById(parte + id).hidden = tipo !== "rutina";
+  }
   document.getElementById("conteo-" + id).hidden = !conteo;
   document.getElementById("relleno-" + id).hidden = conteo;
   document.getElementById("segmentos-" + id).hidden = !conteo;
@@ -886,11 +918,16 @@ function crearBarra(actividad) {
       <small class="conteo" id="conteo-${actividad.id}" hidden></small>
       <small class="pista" id="pista-${actividad.id}" hidden>${icono("arrastrar")} Mantén y arrastra</small>
       <button id="boton-${actividad.id}"></button>
+      <button class="boton-rutina" id="rutina-${actividad.id}" hidden>${icono("empezar")} Abrir rutina</button>
       <button class="boton-menu" id="menu-${actividad.id}" aria-label="Más opciones">${icono("puntos")}</button>
       <div id="opciones-${actividad.id}" hidden>
         <button id="deshacer-${actividad.id}">Deshacer</button>
+        <button id="abrir-rutina-${actividad.id}" hidden>${icono("empezar")} Abrir rutina</button>
+        <button id="editar-rutina-${actividad.id}" hidden>${icono("editar")} Editar rutina</button>
         <button id="ajustes-${actividad.id}">${icono("ajustes")} Ajustes</button>
         <button id="mover-${actividad.id}">${icono("mover")} Mover a…</button>
+        <button id="lograda-${actividad.id}">${icono("destello")} Lo logré</button>
+        <button id="guardar-barra-${actividad.id}">${icono("archivar")} Pasar a Guardadas</button>
         <button id="adornar-boton-${actividad.id}">${icono("personalizar")} Personalizar</button>
       </div>
       <div class="ajustes" id="destinos-${actividad.id}" hidden></div>
@@ -955,6 +992,31 @@ function crearBarra(actividad) {
     mostrarDestinos(actividad.id);
   };
 
+  // Los botones de la rutina de ejercicio (rutina.js)
+  document.getElementById("rutina-" + actividad.id).onclick = function () {
+    abrirRutina(actividad.id);
+  };
+  document.getElementById("abrir-rutina-" + actividad.id).onclick = function () {
+    document.getElementById("opciones-" + actividad.id).hidden = true;
+    abrirRutina(actividad.id);
+  };
+  document.getElementById("editar-rutina-" + actividad.id).onclick = function () {
+    document.getElementById("opciones-" + actividad.id).hidden = true;
+    abrirEditorRutina(actividad.id);
+  };
+
+  // Conecta "Lo logré" (objetivo cumplido: pasa a Logros)
+  document.getElementById("lograda-" + actividad.id).onclick = function () {
+    document.getElementById("opciones-" + actividad.id).hidden = true; // Cierra el menú
+    marcarLograda(actividad.id);
+  };
+
+  // Conecta el botón que la manda a "Guardadas" (en pausa, al final del grupo)
+  document.getElementById("guardar-barra-" + actividad.id).onclick = function () {
+    document.getElementById("opciones-" + actividad.id).hidden = true; // Cierra el menú
+    guardarBarra(actividad.id);
+  };
+
   // Conecta el botón que muestra los adornos que tengo (tienda.js)
   document.getElementById("adornar-boton-" + actividad.id).onclick = function () {
     document.getElementById("opciones-" + actividad.id).hidden = true; // Cierra el menú
@@ -975,6 +1037,8 @@ function crearBarra(actividad) {
     }
     // "Mover a…" solo sale si hay otro grupo a donde llevarla
     document.getElementById("mover-" + actividad.id).hidden = grupos.length < 2;
+    // "Lo logré" no sale en Satisfacción (lo que disfrutas no se termina)
+    document.getElementById("lograda-" + actividad.id).hidden = actividad.grupo === GRUPO_PRINCIPAL.id;
     opciones.hidden = !opciones.hidden; // Si no, abre o cierra el menú
   };
 
@@ -1016,8 +1080,148 @@ function crearBarra(actividad) {
   pintarPersonalizacion(actividad.id); // Su forma y su adorno de la tienda, si tiene (tienda.js)
 
   // Si no es del grupo que estoy viendo, la escondo
-  document.getElementById("necesidad-" + actividad.id).hidden = actividad.grupo !== grupoActual;
+  document.getElementById("necesidad-" + actividad.id).hidden = !seVe(actividad);
 }
+
+// ===== GUARDADAS: BARRAS EN PAUSA DENTRO DEL GRUPO =====
+// Las barras que no te comprometes a hacer ahora se pueden "pasar a Guardadas": salen del panel
+// y quedan como un renglón con su nombre en una lista plegable al final del mismo grupo.
+// Así no se ven vacías ni rojas (eso desanima). Mientras están guardadas quedan CONGELADAS:
+// no se vacían, no salen en el informe y no cuentan para nada. Con "Traer" vuelven como estaban.
+// Se guarda en actividad.guardada la hora en que se guardó (y en la nube, en la columna "guardada").
+
+// Cuántas barras a la vista tiene un grupo antes de sugerir guardar algunas (Satisfacción no cuenta:
+// las cosas que disfrutas pueden ser todas las que quieras)
+const POCAS_BARRAS = 3;
+
+// ¿Esta barra se ve en el panel ahora? (es del grupo que estoy viendo y no está guardada)
+function seVe(actividad) {
+  return actividad.grupo === grupoActual && !actividad.guardada && !actividad.lograda;
+}
+
+function guardarBarra(id) {
+  const actividad = actividades.find(a => a.id === id);
+  actividad.guardada = Date.now();
+  guardarActividades(); // nube.js nota el cambio y lo sube solo
+  document.getElementById("necesidad-" + id).hidden = true;
+  pintarGuardadas();
+  mostrarAviso(actividad.nombre + " quedó en Guardadas. Ahí no se vacía.");
+}
+
+// La trae de vuelta al panel, al final del grupo, con el mismo nivel que tenía al guardarla
+function traerBarra(id) {
+  const puesto = actividades.findIndex(a => a.id === id);
+  const [actividad] = actividades.splice(puesto, 1);
+  // Corro "la última vez" lo mismo que estuvo guardada (o en Logros): así ese tiempo no la vació
+  const tiempoGuardada = Math.max(0, Date.now() - (actividad.guardada || actividad.lograda));
+  const ultima = localStorage.getItem(id + "-ultimaVez");
+  if (ultima !== null) localStorage.setItem(id + "-ultimaVez", Number(ultima) + tiempoGuardada);
+  delete actividad.guardada;
+  delete actividad.lograda;
+  actividades.push(actividad);
+  guardarActividades();
+  const tarjeta = document.getElementById("necesidad-" + id);
+  document.getElementById("tarjeta-agregar").before(tarjeta);
+  tarjeta.hidden = !seVe(actividad);
+  actualizarBarra(id);
+  pintarGuardadas();
+}
+
+// Pinta la lista "Guardadas" del grupo que estoy viendo (si no hay ninguna, ni aparece)
+// y, si hay muchas barras a la vista, el consejo de dejar pocas
+function pintarGuardadas() {
+  const caja = document.getElementById("guardadas");
+  const lista = document.getElementById("lista-guardadas");
+  const guardadas = actividades.filter(a => a.grupo === grupoActual && a.guardada);
+  caja.hidden = guardadas.length === 0;
+  document.getElementById("cuantas-guardadas").textContent = guardadas.length;
+  if (guardadas.length === 0) lista.hidden = true;
+  document.getElementById("abrir-guardadas").setAttribute("aria-expanded", String(!lista.hidden));
+  lista.innerHTML = "";
+  pintarLogros();
+  for (const actividad of guardadas) {
+    const fila = document.createElement("li");
+    const nombre = document.createElement("span");
+    nombre.textContent = actividad.nombre; // Como texto puro, por si el nombre trae algo raro
+    const traer = document.createElement("button");
+    traer.innerHTML = icono("traer") + " Traer";
+    traer.onclick = function () {
+      traerBarra(actividad.id);
+    };
+    fila.append(nombre, traer);
+    lista.append(fila);
+  }
+  pintarConsejo();
+}
+
+// ===== LO LOGRÉ: OBJETIVOS CUMPLIDOS =====
+// Hay barras que se MANTIENEN (ejercicio, dormir: siempre se vuelven a llenar) y otras que son
+// OBJETIVOS: llega un día en que ya está (aprender algo hasta donde querías). Para esas,
+// "Lo logré" la saca del panel y la pone en "Logros", al final del grupo: en vez de una barra
+// vaciándose, queda algo de lo que estar orgulloso. Queda congelada como las guardadas y se
+// puede traer de vuelta. Se guarda en actividad.lograda la hora (y en la nube, en "lograda").
+// No sale en Satisfacción: lo que disfrutas no es un objetivo que se termina.
+function marcarLograda(id) {
+  const actividad = actividades.find(a => a.id === id);
+  actividad.lograda = Date.now();
+  guardarActividades();
+  document.getElementById("necesidad-" + id).hidden = true;
+  pintarGuardadas();
+  mostrarAviso("¡Lo lograste! " + actividad.nombre + " quedó en tus Logros.");
+}
+
+function pintarLogros() {
+  const caja = document.getElementById("logros");
+  const lista = document.getElementById("lista-logros");
+  const logros = actividades.filter(a => a.grupo === grupoActual && a.lograda);
+  caja.hidden = logros.length === 0;
+  document.getElementById("cuantos-logros").textContent = logros.length;
+  if (logros.length === 0) lista.hidden = true;
+  document.getElementById("abrir-logros").setAttribute("aria-expanded", String(!lista.hidden));
+  lista.innerHTML = "";
+  for (const actividad of logros) {
+    const fila = document.createElement("li");
+    const nombre = document.createElement("span");
+    nombre.textContent = actividad.nombre;
+    const fecha = document.createElement("small");
+    fecha.textContent = "Logrado el " + new Date(actividad.lograda).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" });
+    nombre.append(document.createElement("br"), fecha);
+    const traer = document.createElement("button");
+    traer.innerHTML = icono("traer") + " Traer";
+    traer.onclick = function () {
+      traerBarra(actividad.id);
+    };
+    fila.append(nombre, traer);
+    lista.append(fila);
+  }
+}
+
+document.getElementById("abrir-logros").onclick = function () {
+  const lista = document.getElementById("lista-logros");
+  lista.hidden = !lista.hidden;
+  this.setAttribute("aria-expanded", String(!lista.hidden));
+};
+
+// Un consejo tranquilo cuando un grupo tiene más de 3 barras a la vista. Sale una vez por grupo:
+// al tocar "Entendido" ya no vuelve a salir en ese grupo.
+function pintarConsejo() {
+  const consejo = document.getElementById("consejo-pocas");
+  const vistos = JSON.parse(localStorage.getItem("consejo-pocas-visto") || "[]");
+  const aLaVista = actividades.filter(seVe).length;
+  consejo.hidden = grupoActual === GRUPO_PRINCIPAL.id || vistos.includes(grupoActual) || aLaVista <= POCAS_BARRAS;
+}
+
+document.getElementById("abrir-guardadas").onclick = function () {
+  const lista = document.getElementById("lista-guardadas");
+  lista.hidden = !lista.hidden;
+  this.setAttribute("aria-expanded", String(!lista.hidden));
+};
+document.getElementById("consejo-entendido").onclick = function () {
+  const vistos = JSON.parse(localStorage.getItem("consejo-pocas-visto") || "[]");
+  if (!vistos.includes(grupoActual)) vistos.push(grupoActual);
+  localStorage.setItem("consejo-pocas-visto", JSON.stringify(vistos));
+  pintarConsejo();
+};
 
 // ===== MOVER UNA BARRA A OTRO GRUPO =====
 // Muestra, dentro de la tarjeta, un botón por cada uno de los otros grupos
@@ -1057,7 +1261,7 @@ function moverBarra(id, grupoId) {
   // La tarjeta se va al final (antes de "Nueva barra") y se esconde, porque ya no es de este grupo
   const tarjeta = document.getElementById("necesidad-" + id);
   document.getElementById("tarjeta-agregar").before(tarjeta);
-  tarjeta.hidden = actividad.grupo !== grupoActual;
+  tarjeta.hidden = !seVe(actividad);
 
   const destino = grupos.find(g => g.id === grupoId);
   mostrarAviso(actividad.nombre + " se movió a " + destino.nombre);
@@ -1135,7 +1339,7 @@ function mostrarGrupo(id) {
   let puesto = 0; // Para que las tarjetas aparezcan una tras otra
   for (const actividad of actividades) {
     const tarjeta = document.getElementById("necesidad-" + actividad.id);
-    tarjeta.hidden = actividad.grupo !== id;
+    tarjeta.hidden = !seVe(actividad);
     if (!tarjeta.hidden) tarjeta.style.setProperty("--i", puesto++);
   }
   document.getElementById("tarjeta-agregar").style.setProperty("--i", puesto);
@@ -1147,10 +1351,18 @@ function mostrarGrupo(id) {
   clearTimeout(mostrarGrupo.espera);
   mostrarGrupo.espera = setTimeout(() => panel.classList.remove("entrando"), 1200);
   pintarPestanas();
+  pintarGuardadas(); // La lista "Guardadas" de este grupo
   // En Desarrollo, una barra nueva arranca siendo de Desarrollo (arrastrar + contador de días)
   const tipoNuevo = document.getElementById("nuevo-tipo");
   tipoNuevo.value = id === "desarrollo" ? "niveles" : "clic";
   actualizarFormularioNuevo();
+  // Si el grupo se llama como un tema de ejemplos (ej: "Desarrollo externo"), muestro ese tema
+  const nombreGrupo = (grupos.find(g => g.id === id) || {}).nombre || "";
+  const tema = Object.keys(EJEMPLOS).find(t => t.toLowerCase() === nombreGrupo.trim().toLowerCase());
+  if (tema && typeof pintarEjemplos === "function" && selectorEjemplos.value !== tema) {
+    selectorEjemplos.value = tema;
+    pintarEjemplos();
+  }
   // Satisfacción no se puede renombrar ni borrar
   document.getElementById("renombrar-grupo").disabled = id === GRUPO_PRINCIPAL.id;
   document.getElementById("borrar-grupo").disabled = id === GRUPO_PRINCIPAL.id;

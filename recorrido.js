@@ -107,7 +107,7 @@ const PASOS_RECORRIDO = [
       paso.antes = Math.max(paso.antes, ahora);
       return ahora < paso.antes;
     },
-    bien: "Listo. En ese menú también están «Ajustes», «Mover a…» y «Personalizar».",
+    bien: "Listo. En ese menú también están «Ajustes», «Pasar a Guardadas» y más.",
     espera: 3500,
   },
   {
@@ -126,6 +126,12 @@ const PASOS_RECORRIDO = [
     buscar: () => document.getElementById("pestanas"),
     titulo: "Grupos",
     texto: "Ordena tus barras en grupos. Desliza a los lados para cambiar de grupo.",
+    boton: "Siguiente",
+  },
+  {
+    buscar: () => document.getElementById("que-es-esto"),
+    titulo: "¿Dudas?",
+    texto: "Toca «¿Qué es esto?» y las tarjetas te explican qué es cada barra.",
     boton: "Siguiente",
   },
   {
@@ -194,7 +200,7 @@ function cerrarRecorrido() {
 // Cierra los menús ⋮ y los ajustes de todas las barras
 function cerrarMenusDeBarras() {
   for (const actividad of actividades) {
-    for (const parte of ["opciones-", "caja-", "destinos-"]) {
+    for (const parte of ["opciones-", "caja-", "destinos-", "adornar-"]) {
       const elemento = document.getElementById(parte + actividad.id);
       if (elemento) elemento.hidden = true;
     }

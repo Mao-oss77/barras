@@ -28,3 +28,21 @@ alter table public.barras
 -- 5. Tienda: la forma de cada barra (ej: "corazon"). Vacío si es el vasito de siempre.
 alter table public.barras
   add column if not exists forma text;
+
+-- 6. Guardadas: la hora en que la barra se pasó a "Guardadas" (en pausa). Vacío si está a la vista.
+alter table public.barras
+  add column if not exists guardada bigint;
+
+-- 7. "Lo logré": la hora en que la barra pasó a Logros (objetivo cumplido). Vacío si no.
+alter table public.barras
+  add column if not exists lograda bigint;
+
+-- 8. Rutina de ejercicio: la rutina propia de esa barra (como texto), si la persona la editó.
+--    Vacío = usa la de por defecto.
+alter table public.barras
+  add column if not exists rutina text;
+
+-- 9. El tipo nuevo "rutina" (la nube debe aceptarlo, como pasó con "conteo")
+alter table public.barras drop constraint if exists barras_tipo_check;
+alter table public.barras
+  add constraint barras_tipo_check check (tipo in ('clic', 'arrastre', 'niveles', 'conteo', 'rutina'));

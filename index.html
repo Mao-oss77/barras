@@ -23,11 +23,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- "media=print" y luego "all": así la letra se descarga sin hacer esperar a la página -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="estilos.css?v=37">
+  <link rel="stylesheet" href="estilos.css?v=45">
   <!-- Los íconos de línea (los demás archivos los usan) -->
-  <script src="iconos.js?v=37"></script>
+  <script src="iconos.js?v=45"></script>
   <!-- Pone el color y el fondo elegidos antes de pintar la página -->
-  <script src="tema.js?v=37"></script>
+  <script src="tema.js?v=45"></script>
 </head>
 
 <!-- ===== CUERPO: todo lo que SÍ se ve en la página ===== -->
@@ -65,6 +65,11 @@
   <!-- Pestañas: una por cada grupo, más el "+" para crear otro (las fabrica JavaScript) -->
   <div id="pestanas"></div>
 
+  <!-- "¿Qué es esto?": voltea todas las tarjetas para leer qué es cada barra (voltear.js) -->
+  <div id="fila-ayuda">
+    <button id="que-es-esto" aria-pressed="false"><span data-icono="info"></span><span class="texto">¿Qué es esto?</span></button>
+  </div>
+
   <!-- Panel: JavaScript mete las barras aquí, antes de la tarjeta de agregar -->
   <div id="panel">
 
@@ -101,6 +106,27 @@
       </div>
     </div>
 
+  </div>
+
+  <!-- Consejo tranquilo: si un grupo tiene muchas barras a la vista (app.js, pintarConsejo) -->
+  <div id="consejo-pocas" hidden>
+    <p><span data-icono="frase"></span> Un consejo: es mejor completar pocas que abarcar muchas.
+      Si puedes, deja 2 o 3 a la vista y pasa las demás a Guardadas (en sus tres puntitos).</p>
+    <button id="consejo-entendido">Entendido</button>
+  </div>
+
+  <!-- Guardadas: las barras en pausa de este grupo, como lista de nombres (app.js, pintarGuardadas) -->
+  <div id="guardadas" hidden>
+    <button id="abrir-guardadas" aria-expanded="false"><span data-icono="archivar"></span>
+      <span>Guardadas (<span id="cuantas-guardadas">0</span>)</span> <span data-icono="abajo"></span></button>
+    <ul id="lista-guardadas" hidden></ul>
+  </div>
+
+  <!-- Logros: los objetivos cumplidos de este grupo (app.js, pintarLogros) -->
+  <div id="logros" hidden>
+    <button id="abrir-logros" aria-expanded="false"><span data-icono="destello"></span>
+      <span>Logros (<span id="cuantos-logros">0</span>)</span> <span data-icono="abajo"></span></button>
+    <ul id="lista-logros" hidden></ul>
   </div>
 
   <!-- Papelera: aparece abajo solo mientras llevo una tarjeta o una pestaña -->
@@ -155,6 +181,51 @@
       <!-- Selector de fotos escondido: lo abre el botón "Tu foto" -->
       <input type="file" id="foto-fondo" accept="image/*" hidden>
       <button id="listo-temas">Listo</button>
+    </div>
+  </div>
+
+  <!-- Rutina de ejercicio: la vista grande, a pantalla completa (rutina.js) -->
+  <div id="vista-rutina" hidden>
+    <div class="rutina-arriba">
+      <span id="rutina-titulo"></span>
+      <button id="rutina-salir">Salir</button>
+    </div>
+    <div id="rutina-juego">
+      <p id="rutina-indicador"></p>
+      <p id="rutina-suave">Primera vuelta suave: es tu calentamiento.</p>
+      <div id="rutina-figura"></div>
+      <h2 id="rutina-nombre"></h2>
+      <p id="rutina-instruccion"></p>
+      <div class="rutina-centro">
+        <div id="rutina-tiempo">0:40</div>
+        <div class="barra rutina-barra"><div class="relleno" id="rutina-relleno"></div></div>
+      </div>
+      <p id="rutina-siguiente"></p>
+      <button id="rutina-principal">Empezar</button>
+      <button class="boton-texto" id="rutina-editar">Editar rutina</button>
+    </div>
+    <div id="rutina-fin" hidden>
+      <div id="rutina-papelitos" aria-hidden="true"></div>
+      <p id="rutina-felicitacion"></p>
+      <p>Completaste tu rutina. Tu barra quedó llena.</p>
+      <button id="rutina-volver">Volver</button>
+    </div>
+    <small id="rutina-cuidado">Si algo duele, para.</small>
+  </div>
+
+  <!-- Editar la rutina de ejercicio (rutina.js) -->
+  <div id="ventana-rutina" hidden>
+    <div class="ventana">
+      <button class="cerrar-ventana" id="cerrar-editor-rutina" aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+      <h2><span data-icono="editar"></span> Editar rutina</h2>
+      <h3>Ejercicios (segundos de 10 a 120)</h3>
+      <ul id="lista-ejercicios"></ul>
+      <button class="boton-texto" id="agregar-ejercicio">+ Agregar ejercicio</button>
+      <label class="fila-vueltas">Vueltas: <input type="number" id="rutina-vueltas" min="1" max="10"></label>
+      <small id="mensaje-rutina"></small>
+      <button id="guardar-rutina">Guardar</button>
+      <button class="boton-texto" id="restaurar-rutina">Restaurar la rutina de por defecto</button>
+      <button class="boton-texto" id="cancelar-rutina">Cancelar</button>
     </div>
   </div>
 
@@ -239,12 +310,14 @@
   <!-- La librería de la nube y nube.js llevan "defer": se descargan sin frenar nada y corren al final,
        así las barras se dibujan de una vez con lo que ya está guardado en el celular -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" defer></script>
-  <script src="tienda.js?v=37"></script>
-  <script src="app.js?v=37"></script>
-  <script src="xp.js?v=37"></script>
-  <script src="nube.js?v=37" defer></script>
-  <script src="recorrido.js?v=37"></script>
-  <script src="informe.js?v=37"></script>
-  <script src="frases.js?v=37"></script>
+  <script src="tienda.js?v=45"></script>
+  <script src="app.js?v=45"></script>
+  <script src="xp.js?v=45"></script>
+  <script src="nube.js?v=45" defer></script>
+  <script src="recorrido.js?v=45"></script>
+  <script src="informe.js?v=45"></script>
+  <script src="frases.js?v=45"></script>
+  <script src="voltear.js?v=45"></script>
+  <script src="rutina.js?v=45"></script>
 </body>
 </html>

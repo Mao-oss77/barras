@@ -1726,3 +1726,560 @@ body::after,
 #lista-tienda h3 {
   margin: 16px 0 2px;
 }
+
+/* ===== GUARDADAS Y CONSEJO (app.js) ===== */
+/* Van debajo del panel, del mismo ancho, con el mismo vidrio de las tarjetas */
+#guardadas,
+#logros,
+#consejo-pocas {
+  max-width: 676px;
+  width: calc(100% - 24px);
+  box-sizing: border-box;
+  margin: 14px auto 0;
+  border-radius: 22px;
+  background: var(--vidrio);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--sombra);
+  border: 1px solid var(--borde-vidrio);
+}
+/* La franja que abre y cierra la lista */
+#abrir-guardadas,
+#abrir-logros {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 18px;
+  border: none;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+#abrir-guardadas .icono,
+#abrir-logros .icono {
+  width: 18px;
+  height: 18px;
+}
+#abrir-guardadas .icono:last-child,
+#abrir-logros .icono:last-child {
+  margin-left: auto;
+  transition: transform 0.2s;
+}
+#abrir-guardadas[aria-expanded="true"] .icono:last-child,
+#abrir-logros[aria-expanded="true"] .icono:last-child {
+  transform: rotate(180deg);
+}
+/* Los renglones: el nombre y su botón "Traer" */
+#lista-guardadas,
+#lista-logros {
+  list-style: none;
+  margin: 0;
+  padding: 0 12px 12px;
+}
+#lista-guardadas li,
+#lista-logros li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border-top: 1px solid var(--borde-vidrio);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--texto);
+}
+#lista-guardadas li span,
+#lista-logros li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#lista-guardadas button,
+#lista-logros button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--vacio);
+  color: var(--acento);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#lista-guardadas button .icono,
+#lista-logros button .icono {
+  width: 15px;
+  height: 15px;
+}
+/* El consejo: tranquilo, sin colores de alarma */
+#consejo-pocas {
+  padding: 14px 18px;
+  text-align: center;
+}
+#consejo-pocas p {
+  margin: 0 0 10px;
+  color: var(--texto);
+  font-size: 15px;
+  line-height: 1.4;
+}
+#consejo-pocas p .icono {
+  width: 17px;
+  height: 17px;
+  color: var(--acento);
+  vertical-align: -3px;
+}
+#consejo-pocas button {
+  padding: 8px 20px;
+  border: none;
+  border-radius: 999px;
+  background: var(--vacio);
+  color: var(--acento);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ===== "¿QUÉ ES ESTO?": TARJETAS QUE SE VOLTEAN (voltear.js) ===== */
+#fila-ayuda {
+  display: flex;
+  justify-content: center;
+  margin: 12px 12px 0;
+}
+#que-es-esto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: 1px solid var(--borde-vidrio);
+  border-radius: 999px;
+  background: var(--vidrio);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--sombra);
+  color: var(--texto-suave);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#que-es-esto .icono {
+  width: 18px;
+  height: 18px;
+  color: var(--acento);
+}
+#que-es-esto.activo {
+  background: var(--acento);
+  color: var(--acento-texto);
+}
+#que-es-esto.activo .icono {
+  color: var(--acento-texto);
+}
+/* El giro: la carta se pone de canto y vuelve (a mitad del giro se cambia la cara) */
+#panel.girando .necesidad:not([hidden]) {
+  animation: voltear-carta 0.45s ease-in-out;
+}
+@keyframes voltear-carta {
+  0%   { transform: perspective(600px) rotateY(0deg); }
+  50%  { transform: perspective(600px) rotateY(90deg); }
+  100% { transform: perspective(600px) rotateY(0deg); }
+}
+/* Lo de atrás: escondido normalmente */
+.reverso {
+  display: none;
+}
+/* Volteadas: se esconde todo lo de adelante (así no se puede llenar, arrastrar ni abrir menús)
+   y se muestra lo de atrás. La tarjeta de "Nueva barra", Guardadas y el consejo también se esconden */
+body.volteadas .necesidad > *:not(.reverso) {
+  display: none !important;
+}
+body.volteadas .reverso {
+  display: block;
+  max-height: 320px;
+  overflow-y: auto;       /* Si el texto no cabe, se desliza dentro de la tarjeta */
+  text-align: left;
+  padding: 0 4px;
+}
+body.volteadas .tarjeta-agregar,
+body.volteadas #guardadas,
+body.volteadas #logros,
+body.volteadas #consejo-pocas {
+  display: none !important;
+}
+.reverso h3 {
+  margin: 0 0 6px;
+  color: var(--acento);
+  font-size: 16px;
+  text-align: center;
+}
+.reverso p {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--texto);
+}
+.reverso .duracion {
+  text-align: center;
+  color: var(--texto-suave);
+  font-weight: 700;
+}
+.reverso .subtitulo {
+  margin-bottom: 2px;
+  font-weight: 700;
+}
+.reverso ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.reverso .preguntas li {
+  font-style: italic;
+  color: var(--texto-suave);
+}
+.reverso .nota {
+  font-size: 12px;
+  color: var(--texto-suave);
+  border-top: 1px solid var(--borde-vidrio);
+  padding-top: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #panel.girando .necesidad:not([hidden]) { animation: none; }
+}
+
+/* ===== RUTINA DE EJERCICIO (rutina.js) ===== */
+/* El botón de la tarjeta */
+.necesidad .boton-rutina {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+/* La vista grande: tapa toda la pantalla, letras grandes */
+#vista-rutina {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  padding: 16px 20px 20px;
+  box-sizing: border-box;
+  background: var(--superficie);
+  color: var(--texto);
+  text-align: center;
+}
+body.con-rutina {
+  overflow: hidden;   /* Que la página de atrás no se deslice */
+}
+.rutina-arriba {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 520px;
+  gap: 10px;
+}
+#rutina-titulo {
+  font-weight: 800;
+  color: var(--acento);
+  font-size: 18px;
+  text-align: left;
+}
+#rutina-salir {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 999px;
+  background: var(--vacio);
+  color: var(--texto);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#rutina-juego,
+#rutina-fin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 520px;
+  flex: 1;
+}
+#rutina-juego[hidden],
+#rutina-fin[hidden] {
+  display: none;
+}
+#rutina-indicador {
+  margin: 14px 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--texto-suave);
+}
+#rutina-suave {
+  margin: 4px 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #f2c200 22%, transparent);
+  font-size: 15px;
+  font-weight: 700;
+}
+#rutina-figura {
+  width: 160px;
+  height: 190px;
+  margin: 8px 0 0;
+}
+.figura-ejercicio {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--texto);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Las dos posturas se turnan; quieto, se ve la primera */
+.figura-ejercicio .postura-b {
+  opacity: 0;
+}
+#rutina-figura.moviendo .postura-a {
+  animation: postura-a 0.9s steps(1) infinite;
+}
+#rutina-figura.moviendo .postura-b {
+  animation: postura-b 0.9s steps(1) infinite;
+}
+@keyframes postura-a {
+  0%   { opacity: 1; }
+  50%  { opacity: 0; }
+}
+@keyframes postura-b {
+  0%   { opacity: 0; }
+  50%  { opacity: 1; }
+}
+#rutina-nombre {
+  margin: 6px 0 2px;
+  font-size: 32px;
+  line-height: 1.15;
+  color: var(--texto);
+}
+#rutina-instruccion {
+  margin: 0 0 8px;
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--texto-suave);
+  min-height: 1.35em;
+}
+.rutina-centro {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  margin: 6px 0;
+}
+#rutina-tiempo {
+  font-size: 68px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.rutina-barra {
+  width: 46px;
+  height: 100px;
+  margin: 0;
+  border-radius: 14px;
+}
+#rutina-siguiente {
+  margin: 8px 0;
+  font-size: 18px;
+  font-weight: 700;
+  min-height: 1.3em;
+}
+#rutina-principal,
+#rutina-volver {
+  width: 100%;
+  max-width: 360px;
+  padding: 20px;
+  margin: 6px 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--acento);
+  color: var(--acento-texto);
+  font-size: 24px;
+  font-weight: 800;
+  cursor: pointer;
+}
+#rutina-principal.suave {
+  background: var(--vacio);
+  color: var(--texto);
+}
+#rutina-editar {
+  margin-top: 4px;
+  border: none;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 15px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+#rutina-cuidado {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--texto-suave);
+}
+/* Al terminar */
+#rutina-fin {
+  justify-content: center;
+  position: relative;
+}
+#rutina-fin #rutina-felicitacion {
+  margin: 0 0 6px;
+  font-size: 46px;
+  font-weight: 800;
+  color: var(--acento);
+  animation: saltito 0.6s ease-out;
+}
+#rutina-fin p {
+  font-size: 18px;
+}
+#rutina-papelitos {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+#rutina-papelitos i {
+  position: absolute;
+  top: -12px;
+  width: 9px;
+  height: 14px;
+  border-radius: 3px;
+  animation: papelito 2.2s ease-in forwards;
+}
+@keyframes papelito {
+  from { transform: translateY(0) rotate(0deg); opacity: 1; }
+  to   { transform: translateY(70vh) rotate(540deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rutina-figura.moviendo .postura-a,
+  #rutina-figura.moviendo .postura-b,
+  #rutina-papelitos i { animation: none; }
+  #rutina-papelitos { display: none; }
+}
+
+/* El editor de la rutina */
+#ventana-rutina {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+#ventana-rutina .ventana {
+  max-width: 440px;
+}
+#lista-ejercicios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#lista-ejercicios li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+.ventana #lista-ejercicios input[type=text] {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.ventana #lista-ejercicios input[type=number] {
+  width: 64px;
+  flex: none;
+  margin: 0;
+  padding: 12px 6px;
+  text-align: center;
+}
+.botones-ejercicio {
+  display: flex;
+  flex: none;
+}
+.ventana .botones-ejercicio button {
+  width: 32px;
+  height: 36px;
+  padding: 0;
+  margin: 0;
+  background: none;
+  color: var(--texto-suave);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ventana .botones-ejercicio button:disabled {
+  opacity: 0.3;
+}
+.fila-vueltas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 10px 0;
+  font-weight: 700;
+}
+.ventana .fila-vueltas input {
+  width: 72px;
+  margin: 0;
+  text-align: center;
+}
+#mensaje-rutina {
+  color: #c0392b;
+}
+/* Atrás de la tarjeta, el texto es normal (no como el nombre de la barra, que va grueso y de color) */
+.necesidad .reverso p {
+  font-weight: 500;
+  color: var(--texto);
+  font-size: 13.5px;
+  margin: 0 0 8px;
+}
+.necesidad .reverso .duracion {
+  font-weight: 700;
+  color: var(--texto-suave);
+}
+.necesidad .reverso .subtitulo {
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.necesidad .reverso .nota {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+/* Cada ejercicio en su cajita: el nombre arriba (entero), los segundos y los botones abajo */
+#lista-ejercicios li {
+  flex-wrap: wrap;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--vacio);
+}
+.ventana #lista-ejercicios input[type=text] {
+  flex: 1 1 100%;
+}
+.botones-ejercicio {
+  margin-left: auto;
+}
+
+/* Logros: el ícono va del color principal y la fecha en chiquito */
+#abrir-logros .icono:first-child {
+  color: var(--acento);
+}
+#lista-logros small {
+  color: var(--texto-suave);
+  font-size: 12.5px;
+  font-weight: 600;
+}
