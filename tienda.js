@@ -2,7 +2,7 @@
 // Con el XP que ganas llenando barras puedes comprar formas y adornos para tus barras. Son solo decorativos:
 // nada de pago se compra con XP, y nada de lo que hay aquí cambia cómo funcionan las barras.
 //
-// - Se abre desde ☰ › Tienda.
+// - Se abre con la bolsita de arriba (al lado del XP), tocando el XP, o desde ☰ › Tienda.
 // - Comprar es un movimiento de XP con motivo "tienda" y un id fijo, "compra-<adorno>".
 //   Así no se compra dos veces (aunque se toque rápido o se compre en dos dispositivos):
 //   al juntar con la nube, dos movimientos con el mismo id son uno solo.
@@ -319,68 +319,252 @@ function mostrarPersonalizar(barraId) {
 }
 
 // ===== LA VENTANA DE LA TIENDA =====
+// Se abre con el botón de la bolsita (arriba, al lado del XP), tocando el XP, o desde ☰ › Tienda.
+// Tiene dos vistas:
+// 1. La VITRINA: tu XP, un artículo destacado del mes y las pestañas Formas / Adornos.
+// 2. El PROBADOR: al tocar un artículo, lo ves puesto en una de TUS barras (la escoges) antes de comprarlo.
+//    Ahí mismo se compra ("Comprar por 2.000 XP") o, si ya es tuyo, se pone con un toque ("Usar en esta barra").
+// Nada mete prisa: no hay relojes ni "últimas unidades". Si te falta XP, se ve cuánto llevas.
 const ventanaTienda = document.getElementById("ventana-tienda");
-let articuloEscogido = null; // El que tocó y está a punto de comprar
+let pestanaTienda = "formas";  // La pestaña abierta: "formas" o "adornos"
+let enProbador = null;         // El artículo que se está probando (null = estoy en la vitrina)
+let barraDelProbador = null;   // En qué barra se está probando
 
-function pintarTienda() {
-  document.getElementById("tienda-saldo").textContent = saldoXP().toLocaleString("es-CO");
-  const lista = document.getElementById("lista-tienda");
-  lista.innerHTML = "";
-  pintarSeccionTienda(lista, "Formas de barra", "La barra entera toma esta figura.", FORMAS);
-  pintarSeccionTienda(lista, "Adornos", "Un dibujito en la esquina de la barra.", ADORNOS);
-  document.getElementById("tienda-confirmar").hidden = true;
+function formatoXP(numero) {
+  return numero.toLocaleString("es-CO");
 }
 
-function pintarSeccionTienda(lista, titulo, explicacion, articulos) {
-  const saldo = saldoXP();
-  const encabezado = document.createElement("h3");
-  encabezado.textContent = titulo;
-  const nota = document.createElement("small");
-  nota.textContent = explicacion;
-  const rejilla = document.createElement("div");
-  rejilla.className = "rejilla-tienda";
-  for (const articulo of articulos) {
-    const precio = precioDe(articulo);
-    const tengo = loTengo(articulo);
+// El destacado del mes: si hay uno de temporada en venta, ese. Si no, uno que todavía no tengas,
+// que cambia cada mes. (Si ya los tienes todos, igual muestra uno, para lucirlo.)
+function destacadoDelMes() {
+  const todos = FORMAS.concat(ADORNOS);
+  const deTemporada = todos.find(a => a.mes !== undefined && enVenta(a) && !loTengo(a));
+  if (deTemporada) return deTemporada;
+  const faltan = todos.filter(a => enVenta(a) && !loTengo(a));
+  const lista = faltan.length > 0 ? faltan : todos;
+  const hoy = new Date();
+  return lista[(hoy.getFullYear() * 12 + hoy.getMonth()) % lista.length];
+}
+
+// Cómo está un artículo para mí: "tuyo", "fuera" (de temporada, otro mes), "falta" (no alcanza) o "listo" (se puede comprar)
+function estadoDe(articulo) {
+  if (loTengo(articulo)) return "tuyo";
+  if (!enVenta(articulo)) return "fuera";
+  if (saldoXP() < precioDe(articulo)) return "falta";
+  return "listo";
+}
+
+// Una barrita tranquila de cuánto XP llevas para ese artículo
+function barritaDeProgreso(articulo) {
+  const precio = precioDe(articulo);
+  const llevas = Math.min(saldoXP(), precio);
+  return '<span class="progreso-xp" aria-hidden="true"><span style="width:' + Math.round((llevas / precio) * 100) + '%"></span></span>' +
+    '<small class="llevas">Llevas ' + formatoXP(llevas) + " de " + formatoXP(precio) + "</small>";
+}
+
+// El texto chiquito de abajo de cada artículo
+function detalleDe(articulo) {
+  const estado = estadoDe(articulo);
+  if (estado === "tuyo") return icono("listo") + " Ya es tuyo";
+  if (estado === "fuera") return "Vuelve en " + NOMBRES_DE_MESES[articulo.mes];
+  return formatoXP(precioDe(articulo)) + " XP";
+}
+
+function muestraDe(articulo) {
+  return esForma(articulo) ? muestraDeForma(articulo) : dibujoDeAdorno(articulo);
+}
+
+// ===== LA VITRINA =====
+function pintarTienda() {
+  enProbador = null;
+  document.getElementById("tienda-vitrina").hidden = false;
+  document.getElementById("tienda-probador").hidden = true;
+  document.getElementById("tienda-saldo").textContent = formatoXP(saldoXP());
+  document.getElementById("tienda-hoy").textContent =
+    "Hoy llevas " + formatoXP(Math.max(0, ganadoHoy())) + " de " + formatoXP(TOPE_XP_DIARIO) + " XP. Lo ganas llenando tus barras.";
+
+  // El destacado
+  const destacado = destacadoDelMes();
+  const caja = document.getElementById("tienda-destacado");
+  const etiqueta = destacado.mes !== undefined ? "De temporada" : "Destacado de " + NOMBRES_DE_MESES[new Date().getMonth()];
+  caja.innerHTML = '<span class="muestra-grande' + (esForma(destacado) ? " de-forma" : "") + '">' + muestraDe(destacado) + "</span>" +
+    '<span class="texto-destacado"><small class="etiqueta"></small><b></b><small class="precio">' + detalleDe(destacado) + "</small>" +
+    '<span class="boton-probar">Pruébalo</span></span>';
+  caja.querySelector(".etiqueta").textContent = etiqueta;
+  caja.querySelector("b").textContent = (esForma(destacado) ? "Forma " : "") + destacado.nombre;
+  caja.onclick = function () {
+    abrirProbador(destacado);
+  };
+
+  // Las pestañas
+  for (const boton of document.querySelectorAll("#pestanas-tienda button")) {
+    const activa = boton.dataset.pestana === pestanaTienda;
+    boton.classList.toggle("activa", activa);
+    boton.setAttribute("aria-selected", String(activa));
+  }
+  document.getElementById("tienda-explicacion").textContent = pestanaTienda === "formas"
+    ? "La barra entera toma esta figura. Se llena igual que siempre."
+    : "Un dibujito en la esquina de la barra.";
+
+  // Los artículos de la pestaña
+  const rejilla = document.getElementById("lista-tienda");
+  rejilla.innerHTML = "";
+  for (const articulo of pestanaTienda === "formas" ? FORMAS : ADORNOS) {
+    const estado = estadoDe(articulo);
     const boton = document.createElement("button");
-    boton.className = "articulo";
-    let detalle;
-    if (tengo) {
-      boton.classList.add("comprado");
-      detalle = "Ya es tuyo";
-    } else if (!enVenta(articulo)) {
-      boton.classList.add("lejos");
-      detalle = "Vuelve en " + NOMBRES_DE_MESES[articulo.mes];
-    } else if (saldo < precio) {
-      boton.classList.add("lejos");
-      detalle = "Te faltan " + (precio - saldo).toLocaleString("es-CO") + " XP";
-    } else {
-      detalle = precio.toLocaleString("es-CO") + " XP";
-    }
-    const dibujo = esForma(articulo) ? muestraDeForma(articulo) : dibujoDeAdorno(articulo);
-    boton.innerHTML = '<span class="muestra' + (esForma(articulo) ? " de-forma" : "") + '">' + dibujo +
-      '</span><b></b><small class="clase"></small><small class="precio"></small>';
+    boton.className = "articulo " + estado;
+    boton.innerHTML = '<span class="muestra' + (esForma(articulo) ? " de-forma" : "") + '">' + muestraDe(articulo) + "</span>" +
+      "<b></b>" + '<small class="precio">' + detalleDe(articulo) + "</small>" +
+      (estado === "falta" ? barritaDeProgreso(articulo) : "");
     boton.querySelector("b").textContent = articulo.nombre;
-    boton.querySelector(".clase").textContent = CLASES_DE_ADORNO[articulo.clase].nombre;
-    boton.querySelector(".precio").innerHTML = (tengo ? icono("listo") + " " : "") + detalle;
+    boton.setAttribute("aria-label", articulo.nombre + ". " + boton.querySelector(".precio").textContent);
     boton.onclick = function () {
-      if (tengo) return mostrarAviso("Ya tienes " + articulo.nombre + ". Ponlo en una barra desde sus tres puntitos, en «Personalizar».");
-      if (!enVenta(articulo)) return mostrarAviso(articulo.nombre + " se puede conseguir en " + NOMBRES_DE_MESES[articulo.mes] + ".");
-      if (saldo < precio) return mostrarAviso("Te faltan " + (precio - saldo).toLocaleString("es-CO") + " XP. Llenando tus barras lo juntas.");
-      preguntarCompra(articulo);
+      abrirProbador(articulo);
     };
     rejilla.append(boton);
   }
-  lista.append(encabezado, nota, rejilla);
 }
 
-// "¿Comprar Hojita por 500 XP?" antes de gastar
-function preguntarCompra(articulo) {
-  articuloEscogido = articulo;
-  document.getElementById("tienda-pregunta").textContent =
-    "¿Comprar " + (esForma(articulo) ? "la forma " : "") + articulo.nombre + " por " + precioDe(articulo).toLocaleString("es-CO") + " XP?";
-  document.getElementById("tienda-confirmar").hidden = false;
-  document.getElementById("tienda-confirmar").scrollIntoView({ block: "nearest", behavior: "smooth" });
+// ===== EL PROBADOR =====
+// Las barras donde se puede probar: las que están a la vista (primero las del grupo abierto).
+// Las de conteo no, porque no tienen vasito para llenar.
+function barrasParaProbar() {
+  const visibles = actividades.filter(a => !a.guardada && !a.lograda && a.tipo !== CONTEO);
+  return visibles.filter(a => a.grupo === grupoActual).concat(visibles.filter(a => a.grupo !== grupoActual));
+}
+
+function abrirProbador(articulo) {
+  enProbador = articulo;
+  const barras = barrasParaProbar();
+  if (!barras.some(a => a.id === barraDelProbador)) barraDelProbador = barras.length > 0 ? barras[0].id : null;
+
+  // El selector de barra
+  const selector = document.getElementById("probador-barra");
+  selector.innerHTML = "";
+  for (const actividad of barras) {
+    const opcion = document.createElement("option");
+    opcion.value = actividad.id;
+    opcion.textContent = actividad.nombre;
+    selector.append(opcion);
+  }
+  selector.value = barraDelProbador || "";
+  document.getElementById("fila-probador-barra").hidden = barras.length === 0;
+
+  document.getElementById("tienda-vitrina").hidden = true;
+  document.getElementById("tienda-probador").hidden = false;
+  pintarProbador();
+  ventanaTienda.querySelector(".ventana").scrollTop = 0;
+}
+
+// Cuánto sube el líquido dentro de una forma (lo mismo que alturaVisible, pero con cualquier forma)
+function alturaEnForma(forma, nivel) {
+  if (!forma || nivel <= 0 || nivel >= 100) return nivel;
+  const acumulado = espacioDe(forma);
+  return ((acumulado.findIndex(p => p >= nivel) + 1) / acumulado.length) * 100;
+}
+
+function pintarProbador() {
+  const articulo = enProbador;
+  if (!articulo) return;
+  const actividad = actividades.find(a => a.id === barraDelProbador) || null;
+  // Si no tiene barras, se prueba en una de ejemplo a la mitad
+  const nivel = actividad ? Math.round(calcularPorcentaje(actividad.id)) : 60;
+  // Lo que tendría la barra con este artículo: lo nuevo + lo que ya tiene puesto de lo otro
+  const forma = esForma(articulo) ? articulo : (actividad ? buscarForma(actividad.forma) : null);
+  const adorno = esForma(articulo) ? (actividad ? buscarAdorno(actividad.adorno) : null) : articulo;
+
+  // La barra de prueba (más grande que en el panel)
+  const zona = document.getElementById("probador-zona");
+  const barra = document.getElementById("probador-vaso");
+  const relleno = document.getElementById("probador-relleno");
+  zona.classList.toggle("con-forma", Boolean(forma));
+  barra.classList.toggle("con-forma", Boolean(forma));
+  barra.classList.toggle("manual", Boolean(actividad && seArrastra(actividad.tipo)));
+  barra.classList.toggle("brillante", Boolean(adorno && adorno.brillo));
+  barra.style.webkitMaskImage = forma ? imagenDeForma(forma) : "";
+  barra.style.maskImage = forma ? imagenDeForma(forma) : "";
+  const viejo = barra.querySelector(".contorno");
+  if (viejo) viejo.remove();
+  if (forma) {
+    barra.insertAdjacentHTML("beforeend",
+      '<svg class="contorno" viewBox="0 0 ' + ANCHO_FORMA + " " + ALTO_FORMA + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="' + forma.camino + '"/></svg>');
+  }
+  relleno.style.height = alturaEnForma(forma, nivel) + "%";
+  relleno.style.background = nivel > 50 ? "var(--acento)" : nivel > 20 ? "#f2c200" : "#e03131";
+  const lugar = document.getElementById("probador-adorno");
+  lugar.hidden = !adorno || Boolean(adorno.brillo);
+  lugar.innerHTML = adorno && !adorno.brillo ? dibujoDeAdorno(adorno) : "";
+  document.getElementById("probador-nombre-barra").textContent = actividad ? actividad.nombre : "Una barra de ejemplo";
+
+  // El nombre y lo que se puede hacer
+  document.getElementById("probador-titulo").textContent = (esForma(articulo) ? "Forma " : "Adorno ") + articulo.nombre;
+  document.getElementById("probador-clase").textContent = CLASES_DE_ADORNO[articulo.clase].nombre;
+  const estado = estadoDe(articulo);
+  const principal = document.getElementById("probador-principal");
+  const secundario = document.getElementById("probador-quitar");
+  const nota = document.getElementById("probador-nota");
+  principal.hidden = false;
+  secundario.hidden = true;
+  nota.innerHTML = "";
+  const puesto = actividad && (esForma(articulo) ? actividad.forma === articulo.id : actividad.adorno === articulo.id);
+  if (estado === "tuyo") {
+    if (!actividad) {
+      principal.hidden = true;
+      nota.textContent = "Ya es tuyo. Cuando tengas una barra, la puedes poner aquí.";
+    } else if (puesto) {
+      principal.hidden = true;
+      secundario.hidden = false;
+      nota.innerHTML = icono("listo") + " Ya lo tiene puesto.";
+    } else {
+      principal.textContent = "Usar en esta barra";
+    }
+  } else if (estado === "listo") {
+    principal.textContent = "Comprar por " + formatoXP(precioDe(articulo)) + " XP";
+    nota.textContent = "Te quedarían " + formatoXP(saldoXP() - precioDe(articulo)) + " XP.";
+  } else if (estado === "falta") {
+    principal.hidden = true;
+    nota.innerHTML = barritaDeProgreso(articulo) + "<span>Llenando tus barras lo juntas, sin prisa.</span>";
+  } else {
+    principal.hidden = true;
+    nota.textContent = "Se consigue en " + NOMBRES_DE_MESES[articulo.mes] + ". Si lo compras, es tuyo para siempre.";
+  }
+}
+
+// El botón grande del probador: comprar, o poner lo que ya es tuyo
+function tocarPrincipalProbador() {
+  const articulo = enProbador;
+  if (!articulo) return;
+  const estado = estadoDe(articulo);
+  if (estado === "listo") {
+    if (!comprar(articulo)) return;
+    actualizarSaldoTienda();
+    // Recién comprado: lo dejo puesto en la barra que estaba probando
+    if (barraDelProbador) {
+      ponerEnBarra(articulo, barraDelProbador);
+      mostrarAviso(articulo.nombre + " ya es tuyo y quedó puesto en " + nombreDeBarra(barraDelProbador) + ".");
+    } else {
+      mostrarAviso(articulo.nombre + " ya es tuyo.");
+    }
+  } else if (estado === "tuyo" && barraDelProbador) {
+    ponerEnBarra(articulo, barraDelProbador);
+    mostrarAviso("Listo, quedó puesto en " + nombreDeBarra(barraDelProbador) + ".");
+  }
+  pintarProbador();
+}
+
+function ponerEnBarra(articulo, barraId) {
+  if (esForma(articulo)) ponerForma(barraId, articulo.id);
+  else ponerAdorno(barraId, articulo.id);
+}
+
+function nombreDeBarra(barraId) {
+  const actividad = actividades.find(a => a.id === barraId);
+  return actividad ? actividad.nombre : "tu barra";
+}
+
+function actualizarSaldoTienda() {
+  document.getElementById("tienda-saldo").textContent = formatoXP(saldoXP());
 }
 
 function abrirTienda() {
@@ -390,25 +574,31 @@ function abrirTienda() {
 }
 function cerrarTienda() {
   ventanaTienda.hidden = true;
-  articuloEscogido = null;
+  enProbador = null;
 }
 
 document.getElementById("abrir-tienda").onclick = abrirTienda;
+document.getElementById("boton-tienda").onclick = abrirTienda;
 document.getElementById("cerrar-tienda").onclick = cerrarTienda;
 document.getElementById("listo-tienda").onclick = cerrarTienda;
 ventanaTienda.addEventListener("click", function (evento) {
   if (evento.target === ventanaTienda) cerrarTienda();
 });
-document.getElementById("tienda-si").onclick = function () {
-  if (!articuloEscogido) return;
-  const articulo = articuloEscogido;
-  articuloEscogido = null;
-  if (comprar(articulo)) {
-    mostrarAviso(articulo.nombre + " ya es tuyo. Ponlo en una barra desde sus tres puntitos, en «Personalizar».");
-  }
-  pintarTienda();
+for (const boton of document.querySelectorAll("#pestanas-tienda button")) {
+  boton.onclick = function () {
+    pestanaTienda = boton.dataset.pestana;
+    pintarTienda();
+  };
+}
+document.getElementById("probador-barra").onchange = function () {
+  barraDelProbador = this.value;
+  pintarProbador();
 };
-document.getElementById("tienda-no").onclick = function () {
-  articuloEscogido = null;
-  document.getElementById("tienda-confirmar").hidden = true;
+document.getElementById("probador-principal").onclick = tocarPrincipalProbador;
+document.getElementById("probador-quitar").onclick = function () {
+  if (!enProbador || !barraDelProbador) return;
+  if (esForma(enProbador)) ponerForma(barraDelProbador, null);
+  else ponerAdorno(barraDelProbador, null);
+  pintarProbador();
 };
+document.getElementById("probador-volver").onclick = pintarTienda;

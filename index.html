@@ -23,11 +23,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- "media=print" y luego "all": así la letra se descarga sin hacer esperar a la página -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="estilos.css?v=45">
+  <link rel="stylesheet" href="estilos.css?v=49">
   <!-- Los íconos de línea (los demás archivos los usan) -->
-  <script src="iconos.js?v=45"></script>
+  <script src="iconos.js?v=49"></script>
   <!-- Pone el color y el fondo elegidos antes de pintar la página -->
-  <script src="tema.js?v=45"></script>
+  <script src="tema.js?v=49"></script>
 </head>
 
 <!-- ===== CUERPO: todo lo que SÍ se ve en la página ===== -->
@@ -37,6 +37,8 @@
     <!-- Saldo de XP (lo pinta xp.js); al tocarlo explica cómo se gana -->
     <button id="saldo-xp" aria-label="Tu XP"><span data-icono="destello"></span><span id="saldo-xp-numero">0</span> XP</button>
     <h1>Nivel de satisfacción</h1>
+    <!-- La tienda, a la vista (tienda.js) -->
+    <button id="boton-tienda" aria-label="Tienda"><span data-icono="tienda"></span></button>
     <button id="boton-menu-principal" aria-label="Menú"><span data-icono="menu"></span></button>
   </header>
 
@@ -235,13 +237,37 @@
       <button class="cerrar-ventana" id="cerrar-tienda" aria-label="Cerrar"><span data-icono="cerrar"></span></button>
       <h2><span data-icono="tienda"></span> Tienda</h2>
       <p class="tienda-saldo"><span data-icono="destello"></span> Tienes <b id="tienda-saldo">0</b> XP</p>
-      <small>Lo que compres se pone desde los tres puntitos de cada barra, en «Personalizar».</small>
-      <div id="lista-tienda"></div>
-      <div id="tienda-confirmar" hidden>
-        <p id="tienda-pregunta"></p>
-        <button id="tienda-si">Sí, comprar</button>
-        <button class="boton-texto" id="tienda-no">Ahora no</button>
+      <small id="tienda-hoy"></small>
+
+      <!-- La vitrina: el destacado del mes y las pestañas -->
+      <div id="tienda-vitrina">
+        <button id="tienda-destacado"></button>
+        <div id="pestanas-tienda" role="tablist">
+          <button data-pestana="formas" role="tab">Formas</button>
+          <button data-pestana="adornos" role="tab">Adornos</button>
+        </div>
+        <small id="tienda-explicacion"></small>
+        <div class="rejilla-tienda" id="lista-tienda"></div>
       </div>
+
+      <!-- El probador: el artículo puesto en una de tus barras -->
+      <div id="tienda-probador" hidden>
+        <h3 id="probador-titulo"></h3>
+        <small id="probador-clase"></small>
+        <div class="probador-escena">
+          <div class="zona-barra" id="probador-zona">
+            <span class="adorno" id="probador-adorno" hidden></span>
+            <div class="barra" id="probador-vaso"><div class="relleno" id="probador-relleno"></div></div>
+          </div>
+          <p id="probador-nombre-barra"></p>
+        </div>
+        <label id="fila-probador-barra">Probar en: <select id="probador-barra"></select></label>
+        <button id="probador-principal"></button>
+        <div id="probador-nota"></div>
+        <button class="boton-texto" id="probador-quitar" hidden>Quitar de esta barra</button>
+        <button class="boton-texto" id="probador-volver">Volver a la tienda</button>
+      </div>
+
       <button class="boton-texto" id="listo-tienda">Listo</button>
     </div>
   </div>
@@ -310,14 +336,14 @@
   <!-- La librería de la nube y nube.js llevan "defer": se descargan sin frenar nada y corren al final,
        así las barras se dibujan de una vez con lo que ya está guardado en el celular -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" defer></script>
-  <script src="tienda.js?v=45"></script>
-  <script src="app.js?v=45"></script>
-  <script src="xp.js?v=45"></script>
-  <script src="nube.js?v=45" defer></script>
-  <script src="recorrido.js?v=45"></script>
-  <script src="informe.js?v=45"></script>
-  <script src="frases.js?v=45"></script>
-  <script src="voltear.js?v=45"></script>
-  <script src="rutina.js?v=45"></script>
+  <script src="tienda.js?v=49"></script>
+  <script src="app.js?v=49"></script>
+  <script src="xp.js?v=49"></script>
+  <script src="nube.js?v=49" defer></script>
+  <script src="recorrido.js?v=49"></script>
+  <script src="informe.js?v=49"></script>
+  <script src="frases.js?v=49"></script>
+  <script src="voltear.js?v=49"></script>
+  <script src="rutina.js?v=49"></script>
 </body>
 </html>

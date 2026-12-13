@@ -82,6 +82,7 @@ h1 {
   font-size: clamp(18px, 5vw, 24px); /* Se achica un poco en celulares angostos */
   font-weight: 800;
   letter-spacing: -0.3px;
+  line-height: 1.15;   /* Si no cabe en un renglón (celular angosto), los dos quedan juntitos */
   margin: 0;
 }
 
@@ -1664,16 +1665,6 @@ body::after,
 .articulo.lejos .precio {
   color: var(--texto-suave) !important;
 }
-#tienda-confirmar {
-  margin: 12px 0 4px;
-  padding: 14px;
-  border-radius: 18px;
-  background: var(--vacio);
-}
-#tienda-confirmar p {
-  margin: 0 0 4px;
-  font-weight: 700;
-}
 
 /* ===== FORMAS DE BARRA (tienda.js) ===== */
 /* La barra se recorta con la figura (la máscara la pone tienda.js). Es más ancha que el vasito,
@@ -2282,4 +2273,257 @@ body.con-rutina {
   color: var(--texto-suave);
   font-size: 12.5px;
   font-weight: 600;
+}
+
+/* ===== TIENDA NUEVA: BOTÓN ARRIBA, VITRINA, PESTAÑAS Y PROBADOR (tienda.js) ===== */
+/* La bolsita al lado del ☰ */
+#boton-tienda {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 14px;
+  background: none;
+  color: var(--acento);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: -6px;      /* Juntita con el ☰ */
+  transition: background 0.2s;
+}
+#boton-tienda .icono {
+  width: 24px;
+  height: 24px;
+}
+#boton-tienda:active {
+  background: var(--tinte);
+}
+#tienda-hoy {
+  display: block;
+  margin: 0 0 12px;
+  color: var(--texto-suave);
+}
+
+/* El destacado del mes: una tarjeta grande arriba */
+.ventana #tienda-destacado {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 16px;
+  border: 2px solid color-mix(in srgb, var(--acento) 35%, transparent);
+  border-radius: 22px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--acento) 16%, var(--superficie)), var(--superficie));
+  color: var(--texto);
+  text-align: left;
+  font-weight: 600;
+  cursor: pointer;
+}
+.muestra-grande {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--superficie);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.muestra-grande .icono {
+  width: 48px;
+  height: 48px;
+}
+.muestra-grande.de-forma .icono {
+  width: 56px;
+  height: 56px;
+}
+.texto-destacado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.texto-destacado .etiqueta {
+  color: var(--acento);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 11px;
+}
+.texto-destacado b {
+  font-size: 18px;
+  line-height: 1.2;
+}
+.texto-destacado .precio {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--texto-suave);
+  font-weight: 700;
+}
+.texto-destacado .precio .icono {
+  width: 14px;
+  height: 14px;
+}
+.boton-probar {
+  margin-top: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--acento);
+  color: var(--acento-texto);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* Las pestañas Formas / Adornos */
+#pestanas-tienda {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 6px;
+  border-radius: 999px;
+  background: var(--vacio);
+}
+.ventana #pestanas-tienda button {
+  flex: 1;
+  margin: 0;
+  padding: 9px;
+  border-radius: 999px;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 15px;
+  font-weight: 700;
+}
+.ventana #pestanas-tienda button.activa {
+  background: var(--superficie);
+  color: var(--acento);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+#tienda-explicacion {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+}
+
+/* Los artículos: el que es tuyo con borde, el que no alcanza con su barrita (sin ponerlo gris) */
+.ventana #lista-tienda .articulo {
+  cursor: pointer;
+  padding: 14px 8px 12px;
+}
+.ventana #lista-tienda .articulo.tuyo {
+  border-color: var(--acento);
+}
+.ventana #lista-tienda .articulo.fuera {
+  opacity: 0.6;
+}
+.ventana #lista-tienda .articulo.falta .precio,
+.ventana #lista-tienda .articulo.fuera .precio {
+  color: var(--texto-suave) !important;
+}
+.articulo .muestra {
+  width: 56px;
+  height: 56px;
+}
+.articulo .muestra .icono {
+  width: 32px;
+  height: 32px;
+}
+.articulo .muestra.de-forma .icono {
+  width: 40px;
+  height: 40px;
+}
+/* La barrita de "llevas 1.200 de 2.000" */
+.progreso-xp {
+  display: block;
+  width: 80%;
+  height: 6px;
+  margin: 4px auto 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--texto-suave) 22%, transparent);
+  overflow: hidden;
+}
+.progreso-xp span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--acento);
+}
+.ventana #lista-tienda .llevas,
+#probador-nota .llevas {
+  color: var(--texto-suave);
+  font-size: 11.5px;
+}
+
+/* El probador */
+#tienda-probador h3 {
+  margin: 0;
+  text-align: center;
+  font-size: 20px;
+}
+#probador-clase {
+  display: block;
+  text-align: center;
+  color: var(--texto-suave);
+}
+.probador-escena {
+  margin: 12px 0;
+  padding: 22px 0 12px;
+  border-radius: 22px;
+  background: var(--vacio);
+}
+/* La barra de prueba, un poco más grande que en el panel */
+#probador-zona {
+  width: max-content;
+  margin: 0 auto 8px;
+}
+#probador-nombre-barra {
+  margin: 0;
+  color: var(--acento);
+  font-weight: 800;
+  font-size: 17px;
+}
+#fila-probador-barra {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+.ventana #fila-probador-barra select {
+  width: auto;
+  max-width: 60%;
+  margin: 0;
+}
+#probador-nota {
+  margin: 8px 0;
+  color: var(--texto-suave);
+  font-size: 14px;
+}
+#probador-nota .icono {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  color: var(--acento);
+}
+#probador-nota .progreso-xp {
+  width: 70%;
+}
+#probador-nota span:last-child:not(.progreso-xp) {
+  display: block;
+  margin-top: 6px;
+}
+
+/* En el computador: la tienda usa más espacio y caben más artículos por fila */
+@media (min-width: 760px) {
+  #ventana-tienda .ventana {
+    max-width: 640px;
+  }
+  .rejilla-tienda {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
 }

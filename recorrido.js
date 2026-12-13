@@ -137,13 +137,13 @@ const PASOS_RECORRIDO = [
   {
     buscar: () => document.getElementById("saldo-xp"),
     titulo: "Tu XP",
-    texto: "Lo ganas al llenar tus barras, y lo gastas en adornos en la «Tienda».",
+    texto: "Lo ganas al llenar tus barras. Tócalo, o toca la bolsita, para abrir la tienda.",
     boton: "Siguiente",
   },
   {
     buscar: () => document.getElementById("boton-menu-principal"),
     titulo: "El menú ☰",
-    texto: "Aquí están tu informe, la tienda, las frases y más. Inicia sesión para guardar tus barras en la nube.",
+    texto: "Aquí están tu informe, las frases y más. Inicia sesión para guardar tus barras en la nube.",
     boton: "Siguiente",
   },
   {

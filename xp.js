@@ -291,5 +291,6 @@ if (!leerMovimientos().some(m => m.id === "bienvenida")) {
 pintarSaldo();
 
 document.getElementById("saldo-xp").onclick = function () {
-  mostrarAviso("Ganas XP al llenar tus barras. Hoy llevas " + Math.max(0, ganadoHoy()) + " de " + TOPE_XP_DIARIO + ".");
+  // Abre la tienda: ahí se ve el saldo, cuánto llevas hoy y en qué usarlo (tienda.js)
+  abrirTienda();
 };
