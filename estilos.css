@@ -105,7 +105,7 @@ h1 {
 
 /* ===== MENÚ QUE SE ABRE CON ☰ ===== */
 #menu-principal {
-  position: absolute;
+  position: fixed;      /* Pegado a la pantalla: así el borde derecho siempre se ve */
   top: 76px;
   right: 16px;
   z-index: 10;          /* Que quede por encima de las barras */
@@ -115,6 +115,11 @@ h1 {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); /* Sombra para que parezca flotando */
   padding: 8px;
   min-width: 220px;
+  /* Que nunca se salga de la pantalla (en el computador se cortaba el correo) */
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 92px);
+  overflow-y: auto;
+  box-sizing: border-box;
   transform-origin: top right;
   animation: abrir-menu 0.18s ease-out;
 }
@@ -1344,6 +1349,7 @@ body::after,
   display: flex;
   align-items: center;
   gap: 12px;
+  overflow-wrap: anywhere; /* Un correo largo baja de renglón en vez de salirse */
 }
 #menu-principal button .icono {
   color: var(--acento);

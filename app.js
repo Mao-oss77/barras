@@ -1204,15 +1204,16 @@ document.getElementById("abrir-logros").onclick = function () {
 
 // Un consejo tranquilo cuando un grupo tiene más de 3 barras a la vista. Sale una vez por grupo:
 // al tocar "Entendido" ya no vuelve a salir en ese grupo.
-// No sale en Satisfacción ni en Desarrollo interno: ahí todas las barras son necesarias y no se posponen.
-const GRUPOS_SIN_CONSEJO = ["desarrollo interno"];
+// Solo sale en Desarrollo externo (las metas, que pueden ser muchas: conviene ir por pocas a la vez).
+// En Satisfacción cada quien hace las que quiera, y en Desarrollo interno todas son necesarias.
+const GRUPOS_CON_CONSEJO = ["desarrollo externo", "externo"];
 function pintarConsejo() {
   const consejo = document.getElementById("consejo-pocas");
   const vistos = JSON.parse(localStorage.getItem("consejo-pocas-visto") || "[]");
   const aLaVista = actividades.filter(seVe).length;
   const grupo = grupos.find(g => g.id === grupoActual);
-  const sinConsejo = grupo && GRUPOS_SIN_CONSEJO.includes(grupo.nombre.trim().toLowerCase());
-  consejo.hidden = grupoActual === GRUPO_PRINCIPAL.id || sinConsejo || vistos.includes(grupoActual) || aLaVista <= POCAS_BARRAS;
+  const conConsejo = grupo && GRUPOS_CON_CONSEJO.includes(grupo.nombre.trim().toLowerCase());
+  consejo.hidden = !conConsejo || vistos.includes(grupoActual) || aLaVista <= POCAS_BARRAS;
 }
 
 document.getElementById("abrir-guardadas").onclick = function () {
@@ -1360,9 +1361,11 @@ function mostrarGrupo(id) {
   const tipoNuevo = document.getElementById("nuevo-tipo");
   tipoNuevo.value = id === "desarrollo" ? "niveles" : "clic";
   actualizarFormularioNuevo();
-  // Si el grupo se llama como un tema de ejemplos (ej: "Desarrollo externo"), muestro ese tema
-  const nombreGrupo = (grupos.find(g => g.id === id) || {}).nombre || "";
-  const tema = Object.keys(EJEMPLOS).find(t => t.toLowerCase() === nombreGrupo.trim().toLowerCase());
+  // Si el grupo se llama como un tema de ejemplos (ej: "Desarrollo externo"), muestro ese tema.
+  // Algunos nombres cortos también cuentan (ej: "Externo")
+  const nombreGrupo = ((grupos.find(g => g.id === id) || {}).nombre || "").trim().toLowerCase();
+  const NOMBRES_CORTOS = { "externo": "Desarrollo externo" };
+  const tema = NOMBRES_CORTOS[nombreGrupo] || Object.keys(EJEMPLOS).find(t => t.toLowerCase() === nombreGrupo);
   if (tema && typeof pintarEjemplos === "function" && selectorEjemplos.value !== tema) {
     selectorEjemplos.value = tema;
     pintarEjemplos();
