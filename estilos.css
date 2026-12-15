@@ -1351,6 +1351,17 @@ body::after,
 #menu-principal button:disabled .icono {
   color: inherit;
 }
+/* La línea de cómo va la nube, debajo de "Cerrar sesión": chiquita y tranquila */
+#estado-nube {
+  margin: -4px 0 4px;
+  padding: 0 10px 0 42px;
+  color: var(--texto-apagado);
+  font-size: 13px;
+  line-height: 1.35;
+}
+#estado-nube.con-problema {
+  color: var(--texto);
+}
 
 /* Botones que son solo un ícono */
 #boton-menu-principal,

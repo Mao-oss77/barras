@@ -23,11 +23,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- "media=print" y luego "all": así la letra se descarga sin hacer esperar a la página -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="estilos.css?v=49">
+  <link rel="stylesheet" href="estilos.css?v=50">
   <!-- Los íconos de línea (los demás archivos los usan) -->
-  <script src="iconos.js?v=49"></script>
+  <script src="iconos.js?v=50"></script>
   <!-- Pone el color y el fondo elegidos antes de pintar la página -->
-  <script src="tema.js?v=49"></script>
+  <script src="tema.js?v=50"></script>
 </head>
 
 <!-- ===== CUERPO: todo lo que SÍ se ve en la página ===== -->
@@ -51,6 +51,8 @@
     <button id="borrar-grupo"><span data-icono="borrar"></span> Borrar este grupo</button>
     <!-- Dice "Iniciar sesión" o "Cerrar sesión" según el caso (lo pone nube.js) -->
     <button id="boton-sesion"><span data-icono="usuario"></span> Iniciar sesión</button>
+    <!-- Cómo va la copia en la nube: "Sincronizado hace 2 min" o "No se pudo sincronizar" (nube.js) -->
+    <p id="estado-nube" hidden></p>
     <button id="abrir-tienda"><span data-icono="tienda"></span> Tienda</button>
     <button id="abrir-temas"><span data-icono="personalizar"></span> Personalizar</button>
     <button id="abrir-frases"><span data-icono="frase"></span> Frases</button>
@@ -336,14 +338,14 @@
   <!-- La librería de la nube y nube.js llevan "defer": se descargan sin frenar nada y corren al final,
        así las barras se dibujan de una vez con lo que ya está guardado en el celular -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" defer></script>
-  <script src="tienda.js?v=49"></script>
-  <script src="app.js?v=49"></script>
-  <script src="xp.js?v=49"></script>
-  <script src="nube.js?v=49" defer></script>
-  <script src="recorrido.js?v=49"></script>
-  <script src="informe.js?v=49"></script>
-  <script src="frases.js?v=49"></script>
-  <script src="voltear.js?v=49"></script>
-  <script src="rutina.js?v=49"></script>
+  <script src="tienda.js?v=50"></script>
+  <script src="app.js?v=50"></script>
+  <script src="xp.js?v=50"></script>
+  <script src="nube.js?v=50" defer></script>
+  <script src="recorrido.js?v=50"></script>
+  <script src="informe.js?v=50"></script>
+  <script src="frases.js?v=50"></script>
+  <script src="voltear.js?v=50"></script>
+  <script src="rutina.js?v=50"></script>
 </body>
 </html>

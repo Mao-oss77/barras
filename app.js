@@ -1204,11 +1204,15 @@ document.getElementById("abrir-logros").onclick = function () {
 
 // Un consejo tranquilo cuando un grupo tiene más de 3 barras a la vista. Sale una vez por grupo:
 // al tocar "Entendido" ya no vuelve a salir en ese grupo.
+// No sale en Satisfacción ni en Desarrollo interno: ahí todas las barras son necesarias y no se posponen.
+const GRUPOS_SIN_CONSEJO = ["desarrollo interno"];
 function pintarConsejo() {
   const consejo = document.getElementById("consejo-pocas");
   const vistos = JSON.parse(localStorage.getItem("consejo-pocas-visto") || "[]");
   const aLaVista = actividades.filter(seVe).length;
-  consejo.hidden = grupoActual === GRUPO_PRINCIPAL.id || vistos.includes(grupoActual) || aLaVista <= POCAS_BARRAS;
+  const grupo = grupos.find(g => g.id === grupoActual);
+  const sinConsejo = grupo && GRUPOS_SIN_CONSEJO.includes(grupo.nombre.trim().toLowerCase());
+  consejo.hidden = grupoActual === GRUPO_PRINCIPAL.id || sinConsejo || vistos.includes(grupoActual) || aLaVista <= POCAS_BARRAS;
 }
 
 document.getElementById("abrir-guardadas").onclick = function () {
@@ -1586,6 +1590,8 @@ pintarEjemplos();
 document.getElementById("boton-menu-principal").onclick = function () {
   const menu = document.getElementById("menu-principal");
   menu.hidden = !menu.hidden;
+  // Al abrirlo, pongo al día la línea de cómo va la nube (nube.js)
+  if (!menu.hidden && typeof pintarEstadoNube === "function") pintarEstadoNube();
 };
 
 // Si toco cualquier otra parte de la página, el menú se cierra

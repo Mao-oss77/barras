@@ -43,6 +43,36 @@ let usuario = null;
 // Para no sincronizar dos veces al mismo tiempo
 let sincronizando = false;
 
+// ===== CÓMO VA LA NUBE (la línea del menú ☰) =====
+// Anoto cuándo fue la última vez que sincronizó bien y si la última vez falló,
+// para que la persona sepa si este dispositivo de verdad está al día.
+function pintarEstadoNube() {
+  const linea = document.getElementById("estado-nube");
+  if (!linea) return;
+  linea.hidden = !usuario;
+  if (!usuario) return;
+  linea.classList.remove("con-problema");
+  const ultima = Number(localStorage.getItem("nube-ultima-bien") || 0);
+  const fallo = localStorage.getItem("nube-fallo");
+  if (localStorage.getItem("nube-lista") !== "si") {
+    linea.textContent = "Este dispositivo todavía no está enlazado con tu cuenta.";
+  } else if (!navigator.onLine) {
+    linea.textContent = "Sin internet. Lo que hagas se guarda aquí y se sube cuando vuelva la conexión.";
+  } else if (fallo) {
+    linea.classList.add("con-problema");
+    linea.textContent = "No se pudo sincronizar (" + fallo + "). Se intenta de nuevo solo.";
+  } else if (ultima) {
+    const minutos = Math.floor((Date.now() - ultima) / 60000);
+    const hace = minutos < 1 ? "hace un momento"
+      : minutos < 60 ? "hace " + minutos + " min"
+      : minutos < 1440 ? "hace " + Math.floor(minutos / 60) + " h"
+      : "hace " + Math.floor(minutos / 1440) + " días";
+    linea.textContent = "Sincronizado " + hace + ".";
+  } else {
+    linea.textContent = "Sincronizando…";
+  }
+}
+
 // Dice si este dispositivo ya quedó enlazado con la cuenta (ya se eligió qué barras usar).
 // Mientras no, no subo ni bajo nada, para no pisar las barras de la nube por accidente.
 // Mientras se practica en el recorrido, tampoco: lo de la práctica no debe llegar a la nube.
@@ -67,7 +97,8 @@ function filasLocales() {
       nombre: actividad.nombre,
       boton: actividad.boton,
       tipo: actividad.tipo,
-      en_informe: vaAlInforme(actividad),
+      // Solo lo que eligió la persona en Ajustes (estar en Guardadas o Logros ya va en su propia columna)
+      en_informe: actividad.informe !== false,
       meta: actividad.meta || null,
       unidad_conteo: actividad.unidadConteo || null,
       adorno: actividad.adorno || null,
@@ -240,7 +271,8 @@ function escribirEnLibreta(datos) {
   const nuevas = datos.barras.map(function (b) {
     const actividad = { id: b.id, nombre: b.nombre, boton: b.boton, grupo: b.grupo_id, tipo: b.tipo };
     if (b.creada !== null) actividad.creada = Number(b.creada);
-    if (b.en_informe === false) actividad.informe = false;
+    // Antes se subía "no va al informe" también cuando solo estaba guardada: eso no cuenta como elección
+    if (b.en_informe === false && !b.guardada && !b.lograda) actividad.informe = false;
     if (b.meta) actividad.meta = Number(b.meta);
     if (b.unidad_conteo) actividad.unidadConteo = b.unidad_conteo;
     if (b.adorno) actividad.adorno = b.adorno;
@@ -276,12 +308,23 @@ function sinOrden(fila) {
   return JSON.stringify(copia);
 }
 
-// Dos versiones de la misma barra cambiaron: gana la que se usó más recientemente,
-// y los rellenos (para los niveles) se suman sin repetir
-function combinarBarras(aqui, alla) {
+// Dos versiones de la misma barra cambiaron. Se juntan DATO POR DATO:
+// si un dato cambió solo en un lado, se queda ese cambio (así guardarla en el celular
+// no se pierde porque en el computador la llené). Si el mismo dato cambió en los dos lados,
+// gana el de la versión que se usó más recientemente. Los rellenos (para los niveles) se suman sin repetir.
+// "base" es cómo estaba la barra la última vez que quedaron iguales (si no la sé, gana la más reciente entera).
+function combinarBarras(aqui, alla, base) {
   const ganadora = Number(alla.ultima_vez) > Number(aqui.ultima_vez) ? alla : aqui;
-  const rellenos = Array.from(new Set([...(aqui.rellenos || []), ...(alla.rellenos || [])])).sort((a, b) => a - b);
-  return Object.assign({}, ganadora, { rellenos: rellenos });
+  const juntada = {};
+  for (const dato of Object.keys(ganadora)) {
+    const igual = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+    if (!base) juntada[dato] = ganadora[dato];
+    else if (igual(aqui[dato], base[dato])) juntada[dato] = alla[dato];       // Solo cambió allá (o en ninguno)
+    else if (igual(alla[dato], base[dato])) juntada[dato] = aqui[dato];       // Solo cambió aquí
+    else juntada[dato] = ganadora[dato];                                      // Cambió en los dos
+  }
+  juntada.rellenos = Array.from(new Set([...(aqui.rellenos || []), ...(alla.rellenos || [])])).sort((a, b) => a - b);
+  return juntada;
 }
 
 // Junta dos listas (grupos o barras) que se identifican por su id.
@@ -302,7 +345,7 @@ function juntarLista(base, aqui, alla, combinar) {
     const cambioAlla = !n || sinOrden(n) !== sinOrden(b);
     if (!a) { if (cambioAlla) juntas.set(id, n); continue; }  // La borré aquí (se queda solo si la cambiaron allá)
     if (!n) { if (cambioAqui) juntas.set(id, a); continue; }  // La borraron allá (se queda solo si la cambié aquí)
-    if (cambioAqui && cambioAlla) juntas.set(id, combinar(a, n));
+    if (cambioAqui && cambioAlla) juntas.set(id, combinar(a, n, b));
     else juntas.set(id, cambioAlla ? n : a);
   }
 
@@ -440,10 +483,14 @@ async function sincronizar() {
     } else {
       localStorage.setItem("nube-subido", JSON.stringify(juntas));
     }
+    localStorage.setItem("nube-ultima-bien", Date.now());
+    localStorage.removeItem("nube-fallo");
   } catch (error) {
     console.warn("No se pudo sincronizar (se intenta otra vez después):", error.message);
+    localStorage.setItem("nube-fallo", String(error.message || error).slice(0, 80));
   }
   sincronizando = false;
+  pintarEstadoNube();
 }
 
 // Dice si estoy en medio de algo (arrastrando, escribiendo, con un menú o el informe abierto),
@@ -532,13 +579,15 @@ function pintarSesion() {
   } else {
     boton.innerHTML = icono("usuario") + " Iniciar sesión";
   }
+  pintarEstadoNube();
 }
 
 // Cierra la sesión. Las barras se quedan en este dispositivo; solo deja de guardarse en la nube.
 async function cerrarSesion() {
   if (!confirm("¿Cerrar sesión? Tus barras se quedan en este dispositivo, pero dejan de guardarse en la nube.")) return;
   await nube.auth.signOut();
-  for (const clave of ["nube-lista", "nube-subido", "nube-pendientes", "nube-version", "nube-historial-bajado", "nube-xp"]) {
+  for (const clave of ["nube-lista", "nube-subido", "nube-pendientes", "nube-version", "nube-historial-bajado", "nube-xp",
+    "nube-ultima-bien", "nube-fallo"]) {
     localStorage.removeItem(clave);
   }
 }
